@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 222, titre: 'Audience : détail des vues', texte: 'Dans Administration › Audience, touchez un agent de la liste pour voir ses vues rubrique par rubrique, avec leur nombre et la dernière consultation.', pour: ['ctd', 'admin'] },
     { v: 219, titre: 'Heures réalisées dans le cadre du GFOR', texte: 'Dans « Heures chefs de section › GFOR », saisissez les heures de formation d’un agent (sans quota). Elles n’entrent dans aucun autre compteur.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 219, titre: 'Compteur GFOR dans Mon livret', texte: 'Si vous avez des heures réalisées dans le cadre du GFOR, un compteur hors quota apparaît dans Mon livret pour l’année concernée.', pour: ['tous'] },
     { v: 218, titre: 'Audience : qui se connecte', texte: 'Administration › Audience affiche maintenant les noms : agents actifs avec leur dernière connexion, et liste des agents jamais connectés sur la période.', pour: ['ctd', 'admin'] },

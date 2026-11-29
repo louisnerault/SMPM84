@@ -2623,6 +2623,12 @@ body.partage-on { padding-bottom: 64px; }
 .aud-barre { height: 8px; margin-top: 4px; border-radius: 4px; background: var(--primary-soft); overflow: hidden; }
 .aud-barre span { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
 
+.aud-ag-cliquable { cursor: pointer; padding: 4px 0; border-radius: 6px; }
+.aud-ag-cliquable:focus-visible { outline: 2px solid var(--blue, #1f4e8c); outline-offset: 2px; }
+.aud-ag-cliquable > .aud-n:first-of-type::after { content: ' ▾'; }
+.aud-ag-ouvert > .aud-n:first-of-type::after { content: ' ▴'; }
+.aud-ag-detail { margin: 6px 0 4px 10px; padding-left: 10px; border-left: 3px solid #d5dde8; }
+.aud-ag-rub { font-size: .86rem; margin: 3px 0; }
 .aud-non { margin: 10px 0; }
 .aud-non summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .aud-non-l { font-weight: 400; margin: 4px 0; }

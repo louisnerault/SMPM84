@@ -6,7 +6,7 @@
 //    pseudonymisé (le nom n'est retrouvé qu'à la consultation par le CTD et les administrateurs). L'envoi est silencieux (pas de barre de chargement, échec sans conséquence),
 //    différé hors ligne, et la file est conservée sur l'appareil jusqu'à l'envoi.
 // 2) Consultation (CTD et administrateurs, Administration › Audience) : audience_stats — connexions
-//    quotidiennes, agents actifs, rubriques les plus consultées, répartition par rôle et par heure.
+//    quotidiennes, agents actifs, rubriques les plus consultées, répartition par rôle et par heure ; au toucher d'un agent, détail de ses vues par rubrique.
 (() => {
   'use strict';
 
@@ -176,6 +176,25 @@
       t.append(el('span', 'aud-nom', x.nom), el('span', 'aud-n', dateCourte(x.derniere)));
       const s = el('div', 'aud-n', (ROLES[x.role] || x.role || '') + ' · ' + x.ouvertures + ' ouverture' + (x.ouvertures > 1 ? 's' : '') + ' · ' + x.vues + ' vue' + (x.vues > 1 ? 's' : '') + ' · ' + x.jours + ' jour' + (x.jours > 1 ? 's' : ''));
       l.append(t, s);
+      // détail des vues : rubriques consultées, au toucher de la ligne
+      const rubsA = x.rubriques || [];
+      if (rubsA.length) {
+        l.classList.add('aud-ag-cliquable');
+        l.tabIndex = 0;
+        l.setAttribute('role', 'button');
+        l.setAttribute('aria-expanded', 'false');
+        const det = el('div', 'aud-ag-detail');
+        det.hidden = true;
+        rubsA.forEach(q => {
+          const r = el('div', 'aud-ligne-t aud-ag-rub');
+          r.append(el('span', 'aud-nom', libelle(q.r)), el('span', 'aud-n', q.vues + ' vue' + (q.vues > 1 ? 's' : '') + ' · ' + dateCourte(q.derniere)));
+          det.append(r);
+        });
+        l.append(det);
+        const bascule = () => { det.hidden = !det.hidden; l.setAttribute('aria-expanded', String(!det.hidden)); l.classList.toggle('aud-ag-ouvert', !det.hidden); };
+        l.addEventListener('click', bascule);
+        l.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bascule(); } });
+      }
       ag.append(l);
     });
     if (!ag.children.length) ag.append(el('p', 'muted small', 'Aucune activité enregistrée sur la période.'));
