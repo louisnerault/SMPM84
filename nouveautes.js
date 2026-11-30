@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 248, titre: 'Civière : bouton Calculer', texte: 'Renseignez les 10 critères puis touchez « Calculer » : le résultat et son détail s’affichent, et l’analyse est archivée en PDF automatiquement. Un résultat « Interdit » alerte le conseiller technique en urgence.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 246, titre: 'SOIEC : PDF plus soigné', texte: 'Le PDF de la fiche SOIEC est revu : en-tête avec l’écusson et le niveau de risque, ordre initial et analyse des risques mis en forme, et une légende des symboles et des traits utilisés sous le schéma.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 245, titre: 'Civière : analyse de risque', texte: 'Dans « Aide à la décision › Civière », renseignez les 10 critères (pente, hauteur, météo, effectif…) : le résultat global vert, orange, rouge ou interdit reprend le critère le plus grave. Cela reste une aide, la décision est la vôtre.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 244, titre: 'SOIEC : zoom et réglages repliables', texte: 'Dans le schéma, zoomez et déplacez-vous avec deux doigts (bouton « 100 % » pour revenir au schéma entier). Les réglages d’un élément sélectionné se replient dans une icône au coin du schéma, et l’anneau d’appui long a désormais la taille du doigt.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
