@@ -306,7 +306,7 @@
   // Formulaire d'intervention : personnels de la garde cochés et date de la garde (fmpa.js : SMPM_ITV.prefill)
   function versIntervention() {
     const p = maGarde() || (data && data.postes[0]);
-    if (p && window.SMPM_ITV && window.SMPM_ITV.prefill) window.SMPM_ITV.prefill({ date: p.date, presents: (p.presents || []).map(x => x.label) });
+    if (p && window.SMPM_ITV && window.SMPM_ITV.prefill) window.SMPM_ITV.prefill({ date: p.date, presents: (p.presents || []).map(x => x.label), choix: /milieu\s+enneig/i });
     app().goto('interv-new');
   }
 

@@ -230,6 +230,12 @@
       const voulus = new Set((p.presents || []).map(cle));
       items().forEach(it => {
         if (p.date && it.type === 'date' && /date/i.test(it.title) && (!S.answers[it.id] || S.answers[it.id] === today())) S.answers[it.id] = p.date;
+        // choix proposé par défaut (ex. « ITV milieu enneigé ») : liste, bouton radio ou case à cocher encore vide
+        if (p.choix && it.choices && ['list', 'radio', 'checkbox'].includes(it.type)) {
+          const c = it.choices.find(x => p.choix.test(x.v));
+          const cur = S.answers[it.id];
+          if (c && (cur == null || cur === '' || (Array.isArray(cur) && !cur.length))) S.answers[it.id] = it.type === 'checkbox' ? [c.v] : c.v;
+        }
         if ((it.type !== 'grid' && it.type !== 'checkgrid') || !voulus.size) return;
         const col = (it.cols || []).find(c => /travail|\btt\b|garde|pr[ée]sent/i.test(c)) || (it.cols || [])[0];
         if (!col) return;
