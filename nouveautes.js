@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 245, titre: 'Civière : analyse de risque', texte: 'Dans « Aide à la décision › Civière », renseignez les 10 critères (pente, hauteur, météo, effectif…) : le résultat global vert, orange, rouge ou interdit reprend le critère le plus grave. Cela reste une aide, la décision est la vôtre.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 244, titre: 'SOIEC : zoom et réglages repliables', texte: 'Dans le schéma, zoomez et déplacez-vous avec deux doigts (bouton « 100 % » pour revenir au schéma entier). Les réglages d’un élément sélectionné se replient dans une icône au coin du schéma, et l’anneau d’appui long a désormais la taille du doigt.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 243, titre: 'SOIEC : dictée vocale', texte: 'Chaque champ texte de la fiche SOIEC a un bouton micro : touchez-le et parlez, le texte s’écrit tout seul. Touchez-le à nouveau pour arrêter.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 242, titre: 'SOIEC : crayon, gomme, retour arrière', texte: 'Dans le schéma, le crayon et la gomme sont des icônes côte à côte, avec Retour arrière et Rétablir. Pour déplacer un symbole, quel que soit l’outil : appui long jusqu’à ce que l’anneau se complète, puis glissez.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },

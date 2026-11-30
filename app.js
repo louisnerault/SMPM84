@@ -589,6 +589,7 @@
     if (name === 'inventaire' && window.SMPM_INV) window.SMPM_INV.open();
     if (name === 'aide-soiec' && window.SMPM_SOIEC) window.SMPM_SOIEC.open();
     else if (window.SMPM_SOIEC && window.SMPM_SOIEC.close) window.SMPM_SOIEC.close();   // quitte le plein écran du schéma
+    if (name === 'aide-civiere' && window.SMPM_CIVIERE) window.SMPM_CIVIERE.open();
     if (name.startsWith('neige-')) { setNeigeGroup(true); if (window.SMPM_NEIGE) window.SMPM_NEIGE.open(name); }
     if (ORGA_PAGES.includes(name) && window.SMPM_ORGA) window.SMPM_ORGA.open(name.slice(5), orgaId);
     if (name === 'livret' && window.SMPM_CSH) window.SMPM_CSH.home(state.year);

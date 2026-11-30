@@ -2976,3 +2976,22 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
   box-shadow: 0 1px 4px rgba(19,34,56,.15);
 }
 .soiec-zoom-btn[hidden] { display: none; }
+
+/* ---------- Aide à la décision › Civière (civiere.js) ---------- */
+.civ-res { margin: 12px 0; padding: 12px; border-radius: 12px; border: 2px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+.civ-res .civ-titre { font-size: 1.15rem; }
+.civ-res ul { margin: 4px 0 0; padding-left: 18px; font-size: .88rem; }
+.civ-res .civ-prog { font-size: .78rem; opacity: .8; }
+.civ-res.civ-v { background: #e8f6ec; border-color: #2e9d4f; color: #145c2a; }
+.civ-res.civ-o { background: #fff6d6; border-color: #f2b705; color: #5c4400; }
+.civ-res.civ-r { background: #fde4e8; border-color: #d62b2b; color: #7f0c1f; }
+.civ-res.civ-n { background: #1b1b1b; border-color: #d62b2b; color: #fff; }
+.civ-crit { margin: 0 0 10px; padding: 0; border: 0; }
+.civ-crit legend { padding: 0; font-weight: 700; font-size: .92rem; }
+.civ-choix { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.civ-choix button { flex: 1 1 auto; min-height: 44px; padding: 0 12px; border-radius: 9px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600; }
+.civ-choix button[aria-pressed="true"].civ-v { background: #2e9d4f; border-color: #2e9d4f; color: #fff; }
+.civ-choix button[aria-pressed="true"].civ-o { background: #f2b705; border-color: #f2b705; color: #2b2000; }
+.civ-choix button[aria-pressed="true"].civ-r { background: #d62b2b; border-color: #d62b2b; color: #fff; }
+.civ-choix button[aria-pressed="true"].civ-n { background: #1b1b1b; border-color: #d62b2b; color: #fff; }
+#civ-reset { margin: 8px 0 24px; }
