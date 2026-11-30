@@ -203,10 +203,11 @@
         <p class="soiec-rot">Tournez le téléphone à l’horizontale pour un schéma plus grand.</p>
         <div class="soiec-canvas-wrap">
           <button type="button" class="soiec-fs-btn" id="soiec-fs" aria-label="Plein écran" title="Plein écran"></button>
+          <button type="button" class="soiec-zoom-btn" id="soiec-zoom0" hidden title="Revenir au schéma entier" aria-label="Revenir au schéma entier"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6"/></svg><span>100 %</span></button>
           <svg id="soiec-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schéma tactique">
             <defs><pattern id="soiec-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#c9d3df" stroke-width="1"/></pattern></defs>
             <rect width="${W}" height="${H}" fill="#ffffff"/><rect width="${W}" height="${H}" fill="url(#soiec-grid)"/>
-            <g id="soiec-traits"></g><g id="soiec-links"></g><g id="soiec-nodes"></g>
+            <g id="soiec-traits"></g><g id="soiec-links"></g><g id="soiec-nodes"></g><g id="soiec-ui"></g>
           </svg>
         </div>
         <div id="soiec-sel" class="soiec-sel" hidden></div>
@@ -368,10 +369,17 @@
     if (!gardePanneau) renderSel();
     majOutils();
   }
+  // Encadré de réglages de l'élément sélectionné : replié par défaut en une icône (coin du schéma), déplié d'un toucher
+  let panneauReplie = true;
+  const ICO_REGL = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>';
+  const ICO_REPLI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function renderSel() {
     const box = $('#soiec-sel');
     if (!sel) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
+    box.classList.toggle('replie', panneauReplie);
+    const tog = `<button type="button" class="soiec-sel-tog" data-tog="1" aria-expanded="${!panneauReplie}" aria-label="${panneauReplie ? 'Afficher les réglages de l’élément' : 'Replier les réglages'}" title="${panneauReplie ? 'Réglages de l’élément' : 'Replier'}">${panneauReplie ? ICO_REGL : ICO_REPLI}</button>`;
+    if (panneauReplie) { box.innerHTML = tog; return; }
     if (sel.t === 'n') {
       const n = node(sel.id);
       if (!n) { sel = null; return renderSel(); }
@@ -382,13 +390,13 @@
           <button type="button" class="soiec-btn" data-act="moins">−</button>
           <button type="button" class="soiec-btn" data-act="plus">+</button>
           <button type="button" class="soiec-btn danger" data-act="del">Supprimer</button>
-        </div>${pastilles(coulOk(n.c), 'data-recoul')}`;
+        </div>${pastilles(coulOk(n.c), 'data-recoul')}${tog}`;
     } else {
       const l = sel.t === 'l' ? d.schema.links.find(x => x.id === sel.id) : traits().find(x => x.id === sel.id);
       if (!l) { sel = null; return renderSel(); }
       box.innerHTML = `<strong>${sel.t === 'l' ? 'Trait' : 'Dessin'}</strong><div class="soiec-sel-b">
         ${TRAITS.map(t => `<button type="button" class="soiec-btn" data-act="s-${t[0]}" aria-pressed="${l.s === t[0]}">${t[1]}</button>`).join('')}
-        <button type="button" class="soiec-btn danger" data-act="del">Supprimer</button></div>${pastilles(coulOk(l.c), 'data-recoul')}`;
+        <button type="button" class="soiec-btn danger" data-act="del">Supprimer</button></div>${pastilles(coulOk(l.c), 'data-recoul')}${tog}`;
     }
   }
   function svgPt(ev) {
@@ -405,6 +413,7 @@
     d.schema.nodes.push(n);
     sel = mode === 'select' ? { t: 'n', id: n.id } : null;
     save(); renderSchema();
+    if (s === 'texte') { panneauReplie = false; renderSel(); }
     if (s === 'texte') setTimeout(() => { const i = $('#soiec-lab'); if (i) i.focus(); }, 50);
   }
   function relier(a, b) {
@@ -462,18 +471,17 @@
     renderSchema();
   }
   // anneau de progression autour d'un symbole pendant l'appui long
+  // L'anneau a la taille d'un doigt à l'écran (~44 px de rayon), quelle que soit la taille du symbole ou le zoom
+  const ANNEAU_PX = 44;
   function anneau(id) {
-    $$('#soiec-nodes .anneau').forEach(e => e.remove());
+    const ui = $('#soiec-ui');
+    ui.innerHTML = '';
     if (!id) return;
-    const n = node(id), g = $(`#soiec-nodes [data-n="${id}"]`);
-    if (!n || !g) return;
-    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    c.setAttribute('class', 'anneau');
-    c.setAttribute('r', Math.max(14, Math.round(23 * (n.k || 1))) + 5);
-    c.setAttribute('pathLength', '100');
-    c.setAttribute('transform', 'rotate(-90)');
-    c.style.animationDuration = APPUI_MS + 'ms';
-    g.appendChild(c);
+    const n = node(id);
+    if (!n) return;
+    const k = $('#soiec-svg').getScreenCTM().a || 1;       // pixels écran par unité du schéma
+    ui.innerHTML = `<g transform="translate(${n.x} ${n.y})"><circle class="anneau-fond" r="${(ANNEAU_PX / k).toFixed(1)}" style="stroke-width:${(7 / k).toFixed(2)}"/>
+      <circle class="anneau" r="${(ANNEAU_PX / k).toFixed(1)}" pathLength="100" transform="rotate(-90)" style="stroke-width:${(5 / k).toFixed(2)};animation-duration:${APPUI_MS}ms"/></g>`;
   }
   function debutTrace(pid, ev) {
     sel = null; renderSel();
@@ -485,8 +493,58 @@
     trace.el = g.firstChild;
   }
   function debutGomme(pid, ev) { sel = null; renderSel(); gomme = { pid, fait: false }; gommer(ev); }
+  // ---------- zoom (deux doigts, molette en plein écran ou Ctrl + molette) et déplacement de la vue
+  let vue = { x: 0, y: 0, w: W, h: H };
+  const doigts = new Map();     // pointeurs tactiles posés sur le schéma
+  const ignores = new Set();    // doigt restant après un pincement : ignoré jusqu'à ce qu'il se lève
+  let pince = null;
+  function appliquerVue(v) {
+    let w = Math.max(W / 5, Math.min(W, v.w));
+    const h = w * H / W;
+    let x = v.x, y = v.y;
+    if (w >= W - 0.5) { w = W; x = 0; y = 0; }
+    else { x = Math.max(-w * 0.25, Math.min(W - w * 0.75, x)); y = Math.max(-h * 0.25, Math.min(H - h * 0.75, y)); }
+    vue = { x, y, w, h: w * H / W };
+    $('#soiec-svg').setAttribute('viewBox', `${vue.x.toFixed(1)} ${vue.y.toFixed(1)} ${vue.w.toFixed(1)} ${vue.h.toFixed(1)}`);
+    const z = $('#soiec-zoom0');
+    z.hidden = vue.w >= W;
+  }
+  // place la vue de largeur w pour que le point u du schéma soit sous le point écran c
+  function placerVue(w, u, c) {
+    w = Math.max(W / 5, Math.min(W, w));
+    const h = w * H / W, r = $('#soiec-svg').getBoundingClientRect();
+    const k = Math.min(r.width / w, r.height / h);
+    appliquerVue({ w, x: u.x - (c.x - r.left - (r.width - w * k) / 2) / k, y: u.y - (c.y - r.top - (r.height - h * k) / 2) / k });
+  }
+  function versSchema(cx, cy) {
+    const svg = $('#soiec-svg'), p = svg.createSVGPoint();
+    p.x = cx; p.y = cy;
+    return p.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function debutPince() {
+    // un second doigt annule le geste en cours du premier
+    if (geste) { clearTimeout(geste.t); geste = null; }
+    anneau(null);
+    if (trace) { if (trace.el && trace.el.parentNode) trace.el.parentNode.remove(); trace = null; }
+    if (gomme) { if (gomme.fait) save(); gomme = null; }
+    if (drag) { if (drag.moved) save(); drag = null; renderSchema(); }
+    const [a, b] = [...doigts.values()];
+    const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    pince = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, w0: vue.w, u: versSchema(c.x, c.y) };
+  }
+  function suitePince() {
+    const [a, b] = [...doigts.values()];
+    const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const d1 = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    placerVue(pince.w0 * pince.d0 / d1, pince.u, c);
+  }
   function onDown(ev) {
     if (ev.button) return;
+    if (ev.pointerType !== 'mouse') {
+      doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (doigts.size === 2) { ev.preventDefault(); debutPince(); return; }
+      if (doigts.size > 2 || pince) return;
+    }
     const cible = cibleDe(ev.target);
     const outil = mode === 'draw' || mode === 'erase';
     if (outil) { ev.preventDefault(); try { $('#soiec-svg').setPointerCapture(ev.pointerId); } catch (e) {} }
@@ -508,6 +566,9 @@
     geste = { pid: ev.pointerId, x: ev.clientX, y: ev.clientY, cible, t: null, bouge: false };
   }
   function onMove(ev) {
+    if (doigts.has(ev.pointerId)) doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pince) { if (doigts.size >= 2) { ev.preventDefault(); suitePince(); } return; }
+    if (ignores.has(ev.pointerId)) return;
     if (trace && ev.pointerId === trace.pid) {
       ev.preventDefault();
       const [x, y] = svgBrut(ev);
@@ -541,6 +602,12 @@
     }
   }
   function onUp(ev) {
+    doigts.delete(ev.pointerId);
+    if (pince) {
+      if (doigts.size < 2) { pince = null; doigts.forEach((v, id) => ignores.add(id)); }
+      return;
+    }
+    if (ignores.delete(ev.pointerId)) return;
     if (trace && ev.pointerId === trace.pid) {
       snap();
       traits().push({ id: 't' + Date.now().toString(36) + traits().length, s: trait, c: couleur, p: trace.p.slice(0, 4000) });
@@ -643,7 +710,8 @@
     return new Promise(resolve => {
       if (!d.schema.nodes.length && !traits().length) return resolve('');
       const svg = $('#soiec-svg').cloneNode(true);
-      svg.querySelectorAll('.halo, .hit, .lk-sel').forEach(e => e.remove());
+      svg.querySelectorAll('.halo, .hit, .lk-sel, #soiec-ui').forEach(e => e.remove());
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       svg.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
       svg.setAttribute('width', 1500); svg.setAttribute('height', 1050);
       const st = document.createElementNS('http://www.w3.org/2000/svg', 'style');
@@ -789,11 +857,13 @@
       if (b.dataset.delReeval != null) { d.reevals.splice(+b.dataset.delReeval, 1); save(); return renderRisk(); }
       if (b.dataset.delMat != null) { d.materiel.splice(+b.dataset.delMat, 1); save(); return renderMat(); }
       if (b.id === 'soiec-fs') return basculerPleinEcran(!pleinEcran);
+      if (b.id === 'soiec-zoom0') return appliquerVue({ x: 0, y: 0, w: W });
       if (b.closest('#soiec-mode')) { mode = mode === b.dataset.v ? 'select' : b.dataset.v; source = null; if (mode !== 'select') sel = null; return renderSchema(); }
       if (b.dataset.coul) { couleur = coulOk(b.dataset.coul); return majOutils(); }
       if (b.dataset.recoul) return recolorer(b.dataset.recoul);
       if (b.closest('#soiec-trait')) { trait = b.dataset.v; return majOutils(); }
       if (b.dataset.s) return ajouterSymbole(b.dataset.s);
+      if (b.dataset.tog) { panneauReplie = !panneauReplie; return renderSel(); }
       if (b.dataset.act) return selAction(b.dataset.act);
       if (b.id === 'soiec-undo') return annulerRetablir(-1);
       if (b.id === 'soiec-redo') return annulerRetablir(1);
@@ -819,7 +889,13 @@
     svg.addEventListener('pointercancel', onUp);
     svg.addEventListener('contextmenu', e => e.preventDefault());
     // pendant un déplacement, le glissement du doigt ne fait pas défiler la page
-    svg.addEventListener('touchmove', e => { if (drag || trace || gomme || mode === 'draw' || mode === 'erase') e.preventDefault(); }, { passive: false });
+    svg.addEventListener('touchmove', e => { if (drag || trace || gomme || pince || e.touches.length > 1 || mode === 'draw' || mode === 'erase') e.preventDefault(); }, { passive: false });
+    svg.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    svg.addEventListener('wheel', e => {
+      if (!(pleinEcran || e.ctrlKey)) return;          // hors plein écran, la molette fait défiler la page (Ctrl + molette zoome)
+      e.preventDefault();
+      placerVue(vue.w * Math.exp(e.deltaY * 0.0015), versSchema(e.clientX, e.clientY), { x: e.clientX, y: e.clientY });
+    }, { passive: false });
     $('#soiec-fs').innerHTML = FS_ON;
     window.addEventListener('pagehide', saveNow);
   }
