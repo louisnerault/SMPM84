@@ -2697,7 +2697,59 @@ label.soiec-chk input { width: 22px; height: 22px; margin: 0; flex: none; }
 .soiec-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .soiec-tools .seg button { min-width: 0; font-size: .8rem; }
 .soiec-canvas-wrap { margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
-#soiec-svg { display: block; width: 100%; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+#soiec-svg { display: block; width: 100%; height: auto; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#soiec-svg [data-n].pris .halo { fill: rgba(29, 79, 145, .2); stroke: #1d4f91; stroke-width: 2; stroke-dasharray: none; }
+.soiec-canvas-wrap { position: relative; }
+.soiec-fs-btn {
+  position: absolute; top: 6px; left: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 38px; padding: 0 10px; border: 1px solid #c9d3df; border-radius: 9px; background: rgba(255,255,255,.92);
+  color: #1d4f91; font-weight: 700; font-size: .82rem; box-shadow: 0 1px 4px rgba(19,34,56,.15);
+}
+.soiec-rot { display: none; }
+/* plein écran : schéma sur tout l'écran, outils en haut, symboles en bande qui défile en bas */
+body.soiec-fs-on { overflow: hidden; }
+.soiec-p.soiec-fs {
+  position: fixed; inset: 0; z-index: 3000; margin: 0; display: flex; flex-direction: column; gap: 6px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) calc(env(safe-area-inset-right, 0px) + 8px) calc(env(safe-area-inset-bottom, 0px) + 6px) calc(env(safe-area-inset-left, 0px) + 8px);
+  background: var(--bg);
+}
+.soiec-fs .soiec-tools { flex: none; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding-bottom: 2px; scrollbar-width: none; }
+.soiec-fs .soiec-tools > * { flex: none; }
+.soiec-fs #soiec-hint { display: none; }
+.soiec-fs .soiec-canvas-wrap { flex: 1; min-height: 0; margin: 0; display: flex; align-items: center; justify-content: center; }
+.soiec-fs #soiec-svg { width: 100%; height: 100%; touch-action: none; }
+.soiec-fs .soiec-palette {
+  flex: none; display: flex; gap: 6px; margin: 0; overflow-x: auto; overflow-y: hidden;
+  padding-bottom: 2px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+}
+.soiec-fs .soiec-palette button { flex: 0 0 74px; scroll-snap-align: start; padding: 4px 3px; }
+.soiec-fs .soiec-palette svg { width: 36px; height: 32px; }
+.soiec-fs .soiec-sel {
+  position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  width: min(620px, calc(100% - 24px)); margin: 0; padding: 6px 8px; box-shadow: 0 6px 20px rgba(19,34,56,.25);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+}
+.soiec-fs .soiec-sel strong { font-size: .85rem; }
+.soiec-fs .soiec-sel input { flex: 1 1 140px; width: auto; margin: 0; padding: 7px 9px; }
+.soiec-fs .soiec-sel-b { margin: 0; gap: 4px; }
+.soiec-fs .soiec-sel .soiec-btn { min-height: 34px; padding: 0 9px; }
+@media (orientation: portrait) {
+  .soiec-fs .soiec-rot { display: block; flex: none; margin: 0; padding: 6px 10px; border-radius: 8px; font-size: .8rem; text-align: center; background: var(--primary-soft); color: var(--primary-dark); }
+}
+/* paysage sur téléphone : outils en colonne à gauche, schéma au centre, symboles en bande en bas */
+@media (orientation: landscape) and (max-height: 600px) {
+  .soiec-p.soiec-fs { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 6px 8px; }
+  .soiec-fs .soiec-tools { grid-column: 1; grid-row: 1; flex-direction: column; flex-wrap: nowrap; overflow-x: hidden; overflow-y: auto; width: 112px; }
+  .soiec-fs .soiec-tools .seg { flex-direction: column; }
+  .soiec-fs .soiec-tools .seg button + button { border-left: 0; border-top: 1px solid var(--line); }
+  .soiec-fs .soiec-tools .seg button, .soiec-fs .soiec-tools .soiec-btn { min-height: 34px; width: 100%; font-size: .78rem; }
+  .soiec-fs .soiec-canvas-wrap { grid-column: 2; grid-row: 1; }
+  .soiec-fs .soiec-palette { grid-column: 1 / -1; grid-row: 2; }
+  .soiec-fs .soiec-palette button { flex: 0 0 66px; flex-direction: row; justify-content: center; gap: 0; padding: 3px; flex-direction: column; }
+  .soiec-fs .soiec-palette button span { font-size: .6rem; }
+  .soiec-fs .soiec-palette svg { width: 30px; height: 24px; }
+  .soiec-fs .soiec-sel { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); left: calc(50% + 60px); width: min(560px, calc(100% - 150px)); }
+}
 #soiec-svg .glyph { fill: none; stroke: #132238; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #soiec-svg .glyph .g-f { fill: #132238; }
 #soiec-svg .glyph .g-t { fill: #132238; stroke: none; font: 700 11px Arial, sans-serif; text-anchor: middle; }

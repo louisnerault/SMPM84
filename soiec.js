@@ -186,7 +186,9 @@
           <button type="button" class="soiec-btn danger" id="soiec-clear">Tout effacer</button>
         </div>
         <p class="muted small" id="soiec-hint"></p>
+        <p class="soiec-rot">Tournez le téléphone à l’horizontale pour un schéma plus grand.</p>
         <div class="soiec-canvas-wrap">
+          <button type="button" class="soiec-fs-btn" id="soiec-fs" aria-label="Plein écran"></button>
           <svg id="soiec-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schéma tactique">
             <defs><pattern id="soiec-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#c9d3df" stroke-width="1"/></pattern></defs>
             <rect width="${W}" height="${H}" fill="#ffffff"/><rect width="${W}" height="${H}" fill="url(#soiec-grid)"/>
@@ -221,6 +223,7 @@
   }
   function majCos() { $$('#soiec-cos button').forEach(b => b.setAttribute('aria-pressed', String(d.cos === b.dataset.v))); }
   function setOnglet(t) {
+    if (t !== 'schema' && pleinEcran) basculerPleinEcran(false);
     onglet = t;
     $$('.soiec-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
     $$('.soiec-p').forEach(p => { p.hidden = p.dataset.p !== t; });
@@ -286,7 +289,7 @@
     $('#soiec-undo').disabled = !undo.length;
     $('#soiec-hint').textContent = mode === 'link'
       ? (source ? 'Touchez le second symbole pour tirer le trait.' : 'Touchez un premier symbole, puis un second : un trait les relie.')
-      : 'Touchez un symbole de la palette pour l’ajouter, puis faites-le glisser. Touchez un symbole ou un trait pour le modifier.';
+      : 'Touchez un symbole de la palette pour l’ajouter. Appui long sur un symbole pour le déplacer ; toucher un symbole ou un trait pour le modifier.';
   }
   // rayon d'un symbole : les traits s'arrêtent à son bord au lieu de le traverser
   const rayon = n => (n.s === 'relais' ? 4 : n.s === 'texte' ? 14 : 19) * (n.k || 1);
@@ -367,52 +370,108 @@
     d.schema.links.push({ id: 'l' + Date.now().toString(36) + d.schema.links.length, a, b, s: trait });
     save();
   }
+  // Toucher du schéma : un toucher simple sélectionne (ou relie, en mode Relier) ; un appui long (~0,4 s)
+  // sur un symbole le « prend » pour le déplacer. Un glissement sans appui long fait défiler la page.
+  const APPUI_MS = 400;
+  let geste = null;        // { pid, x, y, cible, t, bouge }
+  function cibleDe(target) {
+    const gN = target.closest('[data-n]');
+    if (gN) return { t: 'n', id: gN.dataset.n };
+    const gL = target.closest('[data-l]');
+    if (gL) return { t: 'l', id: gL.dataset.l };
+    return null;
+  }
+  function prendre(pid, id, ev) {
+    const n = node(id);
+    if (!n) return;
+    const p = svgPt(ev);
+    drag = { id, dx: n.x - p.x, dy: n.y - p.y, moved: false, pid };
+    sel = { t: 'n', id };
+    try { $('#soiec-svg').setPointerCapture(pid); } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+    renderSchema();
+    const g = $(`#soiec-nodes [data-n="${id}"]`);
+    if (g) g.classList.add('pris');
+  }
   function onDown(ev) {
-    const gN = ev.target.closest('[data-n]');
-    const gL = ev.target.closest('[data-l]');
-    if (gN) {
-      const id = gN.dataset.n;
-      if (mode === 'link') {
-        if (!source) source = id;
-        else { relier(source, id); source = null; }
-        renderSchema();
-        return;
-      }
-      ev.preventDefault();
-      sel = { t: 'n', id };
-      const n = node(id);
-      const p = svgPt(ev);
-      drag = { id, dx: n.x - p.x, dy: n.y - p.y, moved: false, pid: ev.pointerId };
-      try { $('#soiec-svg').setPointerCapture(ev.pointerId); } catch (e) {}
-      renderSchema();
-    } else if (gL && mode === 'move') {
-      sel = { t: 'l', id: gL.dataset.l };
-      renderSchema();
-    } else {
-      sel = null; source = null;
-      renderSchema();
+    if (ev.button) return;
+    const cible = cibleDe(ev.target);
+    geste = { pid: ev.pointerId, x: ev.clientX, y: ev.clientY, cible, t: null, bouge: false };
+    if (cible && cible.t === 'n' && mode === 'move') {
+      if (ev.pointerType === 'mouse') { ev.preventDefault(); prendre(ev.pointerId, cible.id, ev); return; }   // souris : glisser directement
+      const pt = { clientX: ev.clientX, clientY: ev.clientY };
+      geste.t = setTimeout(() => { if (geste && !geste.bouge) { geste.t = null; prendre(geste.pid, cible.id, pt); } }, APPUI_MS);
     }
   }
   function onMove(ev) {
-    if (!drag || ev.pointerId !== drag.pid) return;
-    ev.preventDefault();
-    const n = node(drag.id);
-    if (!n) return;
-    if (!drag.moved) { snap(); drag.moved = true; }
-    const p = svgPt(ev);
-    n.x = Math.round(p.x + drag.dx); n.y = Math.round(p.y + drag.dy);
-    n.x = Math.max(10, Math.min(W - 10, n.x)); n.y = Math.max(10, Math.min(H - 10, n.y));
-    // déplacement direct (sans tout redessiner) : nœud puis traits
-    const g = $(`#soiec-nodes [data-n="${n.id}"]`);
-    if (g) g.setAttribute('transform', `translate(${n.x} ${n.y})`);
-    renderLinks();
+    if (drag && ev.pointerId === drag.pid) {
+      ev.preventDefault();
+      const n = node(drag.id);
+      if (!n) return;
+      if (!drag.moved) { snap(); drag.moved = true; }
+      const p = svgPt(ev);
+      n.x = Math.max(10, Math.min(W - 10, Math.round(p.x + drag.dx)));
+      n.y = Math.max(10, Math.min(H - 10, Math.round(p.y + drag.dy)));
+      // déplacement direct (sans tout redessiner) : nœud puis traits
+      const g = $(`#soiec-nodes [data-n="${n.id}"]`);
+      if (g) g.setAttribute('transform', `translate(${n.x} ${n.y})`);
+      renderLinks();
+      return;
+    }
+    if (geste && ev.pointerId === geste.pid && !geste.bouge && Math.hypot(ev.clientX - geste.x, ev.clientY - geste.y) > 8) {
+      geste.bouge = true;                       // glissement : défilement de la page, pas un toucher
+      clearTimeout(geste.t); geste.t = null;
+    }
   }
   function onUp(ev) {
-    if (!drag || ev.pointerId !== drag.pid) return;
-    if (drag.moved) save();
-    drag = null;
-    majOutils();
+    if (drag && ev.pointerId === drag.pid) {
+      if (drag.moved) save();
+      drag = null; geste = null;
+      renderSchema();
+      return;
+    }
+    if (!geste || ev.pointerId !== geste.pid) return;
+    clearTimeout(geste.t);
+    const g = geste; geste = null;
+    if (g.bouge || ev.type === 'pointercancel') return;
+    toucher(g.cible);
   }
+  function toucher(cible) {
+    if (cible && cible.t === 'n') {
+      if (mode === 'link') {
+        if (!source) source = cible.id;
+        else { relier(source, cible.id); source = null; }
+      } else sel = (sel && sel.t === 'n' && sel.id === cible.id) ? null : { t: 'n', id: cible.id };
+    } else if (cible && cible.t === 'l' && mode === 'move') {
+      sel = { t: 'l', id: cible.id };
+    } else { sel = null; source = null; }
+    renderSchema();
+  }
+
+  // ---------------------------------------------------------------- plein écran / paysage
+  let pleinEcran = false;
+  async function basculerPleinEcran(on) {
+    pleinEcran = on;
+    const sec = $('.soiec-p[data-p="schema"]');
+    sec.classList.toggle('soiec-fs', on);
+    document.body.classList.toggle('soiec-fs-on', on);
+    $('#soiec-fs').innerHTML = on ? FS_OFF : FS_ON;
+    $('#soiec-fs').setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+    try {
+      if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
+      } else if (!on && document.fullscreenElement && document.exitFullscreen) {
+        if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
+        await document.exitFullscreen();
+      }
+    } catch (e) { /* iPhone : pas d'API plein écran, l'affichage occupe quand même tout l'écran */ }
+    renderSchema();
+  }
+  const FS_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Plein écran</span>';
+  const FS_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>Quitter</span>';
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && pleinEcran) basculerPleinEcran(false); });
+
   function selAction(act) {
     if (!sel) return;
     snap();
@@ -584,6 +643,7 @@
       if (b.id === 'soiec-reeval') { if (d.niveau) { d.reevals.push({ heure: nowHM(), niveau: d.niveau }); save(); renderRisk(); } return; }
       if (b.dataset.delReeval != null) { d.reevals.splice(+b.dataset.delReeval, 1); save(); return renderRisk(); }
       if (b.dataset.delMat != null) { d.materiel.splice(+b.dataset.delMat, 1); save(); return renderMat(); }
+      if (b.id === 'soiec-fs') return basculerPleinEcran(!pleinEcran);
       if (b.closest('#soiec-mode')) { mode = b.dataset.v; source = null; if (mode === 'link') sel = null; return renderSchema(); }
       if (b.closest('#soiec-trait')) { trait = b.dataset.v; return majOutils(); }
       if (b.dataset.s) return ajouterSymbole(b.dataset.s);
@@ -609,6 +669,10 @@
     svg.addEventListener('pointermove', onMove);
     svg.addEventListener('pointerup', onUp);
     svg.addEventListener('pointercancel', onUp);
+    svg.addEventListener('contextmenu', e => e.preventDefault());
+    // pendant un déplacement, le glissement du doigt ne fait pas défiler la page
+    svg.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+    $('#soiec-fs').innerHTML = FS_ON;
     window.addEventListener('pagehide', saveNow);
   }
   // ---------------------------------------------------------------- ouverture
@@ -625,5 +689,5 @@
   }
 
   window.addEventListener('online', () => setTimeout(flush, 3000));
-  window.SMPM_SOIEC = { open, flush };
+  window.SMPM_SOIEC = { open, flush, close: () => { if (pleinEcran) basculerPleinEcran(false); } };
 })();
