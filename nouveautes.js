@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 243, titre: 'SOIEC : dictée vocale', texte: 'Chaque champ texte de la fiche SOIEC a un bouton micro : touchez-le et parlez, le texte s’écrit tout seul. Touchez-le à nouveau pour arrêter.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 242, titre: 'SOIEC : crayon, gomme, retour arrière', texte: 'Dans le schéma, le crayon et la gomme sont des icônes côte à côte, avec Retour arrière et Rétablir. Pour déplacer un symbole, quel que soit l’outil : appui long jusqu’à ce que l’anneau se complète, puis glissez.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 240, titre: 'SOIEC : couleurs, dessin et gomme', texte: 'Dans le schéma, choisissez la couleur des symboles et des traits, et changez-la ensuite sans rien supprimer. Les modes Dessiner (trait à main levée) et Gommer complètent Déplacer et Relier.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 239, titre: 'SOIEC : schéma en plein écran', texte: 'Le schéma tactique passe en plein écran et en paysage, avec les symboles dans une bande qui défile en bas. Pour déplacer un symbole, faites un appui long dessus puis glissez : un simple glissement fait défiler la page.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },

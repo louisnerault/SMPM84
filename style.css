@@ -2940,3 +2940,17 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
   .soiec-fs .soiec-ib { flex: 1 1 44px; height: 38px; }
   .soiec-fs .soiec-ib-txt { flex-basis: 100%; }
 }
+/* SOIEC : dictée vocale (bouton micro dans les champs texte) */
+.soiec-dic { position: relative; display: block; }
+.soiec-dic > input, .soiec-dic > textarea { padding-right: 46px; }
+.soiec-mic {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%); margin-top: 3px; width: 36px; height: 36px; padding: 0;
+  display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--primary);
+}
+.soiec-dic-zone .soiec-mic { top: auto; bottom: 5px; transform: none; }
+.soiec-mic.on { background: var(--danger); border-color: var(--danger); color: #fff; animation: soiecMic 1.2s ease-in-out infinite; }
+@keyframes soiecMic { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .soiec-mic.on { animation: none; } }
+.soiec-dic-msg { display: block; margin-top: 4px; font-size: .8rem; color: var(--muted); }
+.soiec-mat-add .soiec-dic { flex: 1; }
+.soiec-mat-add .soiec-dic input { margin: 0; }

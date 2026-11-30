@@ -223,6 +223,7 @@
       <h2 class="section-title">Fiches enregistrées sur cet appareil</h2>
       <ul id="soiec-done" class="soiec-done"></ul>`;
     bind(host);
+    equiperDictee(host);
   }
 
   // ---------------------------------------------------------------- remplissage
@@ -237,6 +238,7 @@
   }
   function majCos() { $$('#soiec-cos button').forEach(b => b.setAttribute('aria-pressed', String(d.cos === b.dataset.v))); }
   function setOnglet(t) {
+    arreterDictee();
     if (t !== 'schema' && pleinEcran) basculerPleinEcran(false);
     onglet = t;
     $$('.soiec-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
@@ -821,6 +823,72 @@
     $('#soiec-fs').innerHTML = FS_ON;
     window.addEventListener('pagehide', saveNow);
   }
+
+  // ---------------------------------------------------------------- dictée vocale
+  // Bouton micro dans chaque champ texte : reconnaissance vocale du navigateur (Chrome, Safari), en français.
+  // Le texte dicté s'ajoute à la fin du champ ; masqué si le navigateur ne la propose pas.
+  const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  let dictee = null;     // { rec, el, btn }
+  function equiperDictee(host) {
+    if (!Reco) return;
+    $$('textarea, input[type="text"]', host).forEach(el => {
+      if (el.closest('.soiec-dic')) return;
+      const w = document.createElement('span');
+      w.className = 'soiec-dic' + (el.tagName === 'TEXTAREA' ? ' soiec-dic-zone' : '');
+      el.parentNode.insertBefore(w, el);
+      w.appendChild(el);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'soiec-mic'; b.innerHTML = MIC;
+      b.title = 'Dicter'; b.setAttribute('aria-label', 'Dicter le texte');
+      b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); basculerDictee(el, b); });
+      w.appendChild(b);
+    });
+  }
+  function messageDictee(el, t) {
+    const w = el.closest('.soiec-dic');
+    let m = w.nextElementSibling && w.nextElementSibling.classList.contains('soiec-dic-msg') ? w.nextElementSibling : null;
+    if (!t) { if (m) m.remove(); return; }
+    if (!m) { m = document.createElement('span'); m.className = 'soiec-dic-msg'; w.after(m); }
+    m.textContent = t;
+    clearTimeout(m._t); m._t = setTimeout(() => m.remove(), 5000);
+  }
+  function arreterDictee() {
+    if (!dictee) return;
+    const x = dictee; dictee = null;
+    x.btn.classList.remove('on'); x.btn.setAttribute('aria-label', 'Dicter le texte');
+    try { x.rec.stop(); } catch (e) {}
+  }
+  function basculerDictee(el, btn) {
+    if (dictee && dictee.el === el) return arreterDictee();
+    arreterDictee();
+    let rec;
+    try { rec = new Reco(); } catch (e) { return messageDictee(el, 'Dictée vocale indisponible sur cet appareil.'); }
+    rec.lang = 'fr-FR'; rec.interimResults = true; rec.continuous = true;
+    const base = el.value && !/\s$/.test(el.value) ? el.value + ' ' : el.value;
+    rec.onresult = e => {
+      let fin = '', enCours = '';
+      for (let i = 0; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) fin += t; else enCours += t;
+      }
+      let txt = (fin + enCours).replace(/\s+/g, ' ').trimStart();
+      if (!base.trim() || /[.!?…]\s*$/.test(base)) txt = txt.charAt(0).toUpperCase() + txt.slice(1);   // majuscule en début de champ ou de phrase
+      el.value = (base + txt).slice(0, el.maxLength > 0 ? el.maxLength : 100000);
+      el.dispatchEvent(new Event('input', { bubbles: true }));    // brouillon enregistré comme une frappe
+    };
+    rec.onerror = e => {
+      const t = { 'not-allowed': 'Autorisez l’accès au micro pour dicter.', 'service-not-allowed': 'Autorisez l’accès au micro pour dicter.',
+        network: 'La dictée vocale demande le réseau.', 'audio-capture': 'Aucun micro disponible.' }[e.error];
+      if (t) messageDictee(el, t);
+    };
+    rec.onend = () => { if (dictee && dictee.rec === rec) arreterDictee(); };
+    try { rec.start(); } catch (e) { return messageDictee(el, 'Dictée vocale impossible pour l’instant.'); }
+    dictee = { rec, el, btn };
+    btn.classList.add('on'); btn.setAttribute('aria-label', 'Arrêter la dictée');
+    messageDictee(el, 'Parlez… touchez à nouveau le micro pour arrêter.');
+  }
+
   // ---------------------------------------------------------------- ouverture
   function open() {
     if (!$('#soiec-svg')) squelette();
@@ -835,5 +903,5 @@
   }
 
   window.addEventListener('online', () => setTimeout(flush, 3000));
-  window.SMPM_SOIEC = { open, flush, close: () => { if (pleinEcran) basculerPleinEcran(false); } };
+  window.SMPM_SOIEC = { open, flush, close: () => { arreterDictee(); if (pleinEcran) basculerPleinEcran(false); } };
 })();
