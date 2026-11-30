@@ -342,7 +342,7 @@
         <div class="${nbTodo ? 'ng-kpi-alerte' : ''}"><strong>${nbTodo}</strong><span>à compléter</span></div></div>
       <div class="ng-filtres"><select id="neige-annee" aria-label="Année">${opt}</select><div class="grid-filters">${pills}</div></div>
       <ul class="ng-hist ng-toutes">${L.map(p => `<li><details class="ng-det">
-        <summary class="ng-hist-item"><div class="ng-hist-l"><strong>${esc(dLong(p.date))}</strong><span>${esc(hm(p.heure))}${p.fermeture ? ' – ' + esc(hm(p.fermeture)) : ''} · ${esc(p.chef)}</span></div>
+        <summary class="ng-hist-item" data-long="${esc(p.id)}" title="Appui long : supprimer la garde"><div class="ng-hist-l"><strong>${esc(dLong(p.date))}</strong><span>${esc(hm(p.heure))}${p.fermeture ? ' – ' + esc(hm(p.fermeture)) : ''} · ${esc(p.chef)}</span></div>
           <div class="ng-hist-r">${p.man === 'fait' ? `<span class="chip chip-edit">${fmtH(p.manH)}</span>` : ''}${etat(p)}</div></summary>
         <dl class="orga-infos">
           ${ligneDet('Présents', esc((p.presents || []).map(x => x.label).join(', ')))}
@@ -367,6 +367,49 @@
     const pf = prefillItv();
     if (pf && window.SMPM_ITV && window.SMPM_ITV.prefill) window.SMPM_ITV.prefill(pf);
     app().goto('interv-new');
+  }
+
+  // Suppression d'une garde (Toutes les gardes) : bouton du détail ou appui long sur la garde
+  async function supprimer(id) {
+    if (busy || !toutes) return;
+    const p = toutes.find(x => x.id === id);
+    if (!p) return;
+    const n = (p.itvs || []).length;
+    const effets = [
+      p.man === 'fait' ? `sa manœuvre (${fmtH(p.manH)}) sera retirée des heures FMPA neige des présents` : '',
+      n ? `${n} intervention${n > 1 ? 's' : ''} rattachée${n > 1 ? 's' : ''} sera${n > 1 ? 'ont' : ''} supprimée${n > 1 ? 's' : ''} (${p.itvs.map(x => (x.debut ? hm(x.debut) + ' ' : '') + (x.commune || '')).join(', ')})` : '',
+    ].filter(Boolean);
+    if (!confirm(`Supprimer la garde du ${dCourt(p.date)} (${p.chef}) ?${effets.length ? '\n\nAvec elle, ' + effets.join(' ; ') + '.' : ''}\n\nCette suppression est définitive.`)) return;
+    const r = await call('supprimer', { id });
+    if (!r) { render(); return; }
+    toutes = null;
+    if (window.SMPM_ITV_LIST) window.SMPM_ITV_LIST.invalidate();
+    await load();
+    app().flash({ kind: 'ok', text: `Garde supprimée${r.interventions ? ` avec ${r.interventions} intervention${r.interventions > 1 ? 's' : ''}` : ''}.` });
+    app().goto('neige-toutes');
+  }
+
+  // Appui long (600 ms) : sans ouvrir le détail
+  let appui = null, appuiFait = false;
+  function longDebut(ev) {
+    const s = ev.target.closest('[data-long]');
+    if (!s || etape !== 'toutes') return;
+    appuiFait = false;
+    const x0 = ev.clientX, y0 = ev.clientY;
+    appui = { s, x0, y0, t: setTimeout(() => {
+      appuiFait = true;
+      try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+      s.classList.remove('ng-appui');
+      supprimer(s.dataset.long);
+    }, 600) };
+    s.classList.add('ng-appui');
+  }
+  function longFin(ev) {
+    if (!appui) return;
+    if (ev && ev.type === 'pointermove' && Math.hypot(ev.clientX - appui.x0, ev.clientY - appui.y0) < 10) return;
+    clearTimeout(appui.t);
+    appui.s.classList.remove('ng-appui');
+    appui = null;
   }
 
   // ---------- actions ----------
@@ -401,15 +444,9 @@
   }
 
   async function onClick(ev) {
+    if (appuiFait && ev.target.closest('[data-long]')) { ev.preventDefault(); appuiFait = false; return; }
     const sp = ev.target.closest('[data-suppr]');
-    if (sp && !busy) {
-      if (!confirm(`Supprimer la garde du ${sp.dataset.lib} ? Elle disparaîtra définitivement, et sa manœuvre ne comptera plus dans les heures FMPA neige.`)) return;
-      const r = await call('supprimer', { id: sp.dataset.suppr });
-      if (r) { toutes = null; await load(); app().flash({ kind: 'ok', text: 'Garde supprimée.' }); app().goto('neige-toutes'); } else render();
-      return;
-    }
-    const iv = ev.target.closest('[data-itv]');
-    if (iv && window.SMPM_ITV) { app().goto('interv-fiche'); window.SMPM_ITV.openRecord(iv.dataset.itv, 'neige-interv'); return; }
+    if (sp) { supprimer(sp.dataset.suppr); return; }
     const ft = ev.target.closest('[data-ftout]');
     if (ft) { fTout.etat = ft.dataset.ftout; render(); return; }
     const go = ev.target.closest('[data-go]');
@@ -461,6 +498,9 @@
     box.addEventListener('click', onClick);
     box.addEventListener('keydown', onKey);
     box.addEventListener('input', onInput);
+    box.addEventListener('pointerdown', longDebut);
+    ['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(t => box.addEventListener(t, longFin));
+    box.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-long]')) ev.preventDefault(); });
   }
   document.addEventListener('DOMContentLoaded', init);
   if (document.readyState !== 'loading') init();

@@ -2726,3 +2726,5 @@ body.partage-on { padding-bottom: 64px; }
 .ng-rappel[hidden] { display: none; }
 @keyframes ngPulse { 50% { box-shadow: 0 8px 24px rgba(0,0,0,.28), 0 0 0 4px rgba(95,176,230,.45); } }
 @media (prefers-reduced-motion: reduce) { .ng-rappel { animation: none; } }
+.ng-det > summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background .6s; }
+.ng-det > summary.ng-appui { background: color-mix(in srgb, var(--danger) 16%, var(--card)); }
