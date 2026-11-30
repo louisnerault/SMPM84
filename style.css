@@ -3001,3 +3001,6 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 .civ-pas.civ-v { background: #2e9d4f; color: #fff; } .civ-pas.civ-o { background: #f2b705; color: #2b2000; }
 .civ-pas.civ-r { background: #d62b2b; color: #fff; } .civ-pas.civ-n { background: #111; color: #fff; outline: 2px solid #d62b2b; }
 #civ-reset { margin: 8px 0 24px; }
+
+.ng-encours { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); color: #0c4a86; font-weight: 600; }
+.ng-spin { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid rgba(12,74,134,.25); border-top-color: #0c4a86; animation: spin .8s linear infinite; }

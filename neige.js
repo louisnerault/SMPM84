@@ -300,7 +300,8 @@
       ${manque.length
         ? `<p class="neige-manque">Garde incomplète : ${manque.map(l => l[1].toLowerCase()).join(', ')}.</p>`
         : '<p class="ok">Toutes les rubriques sont renseignées.</p>'}
-      <button type="button" class="primary" data-act="fermer" data-id="${esc(p.id)}"${busy || manque.length ? ' disabled' : ''}>Fermer la garde</button>
+      ${busy ? '<p class="ng-encours" role="status"><span class="ng-spin" aria-hidden="true"></span>Fermeture de la garde en cours… vérification et enregistrement, merci de patienter.</p>' : ''}
+      <button type="button" class="primary" data-act="fermer" data-id="${esc(p.id)}"${busy || manque.length ? ' disabled' : ''}>${busy ? 'Fermeture en cours…' : 'Fermer la garde'}</button>
     </div>`;
   }
 
@@ -470,7 +471,7 @@
     if (fe && !busy) {
       if (!confirm('Fermer la garde ? Elle ne pourra plus être modifiée.')) return;
       const r = await call('fermer', { id: fe.dataset.id });
-      if (r) { await load(); app().flash({ kind: 'ok', text: 'Garde fermée. Merci !' }); app().goto('neige-ouverture'); } else render();
+      if (r) { await load(); app().flash({ kind: 'ok', text: 'Garde fermée. Merci !' }); app().goto('accueil'); } else render();
     }
   }
 
