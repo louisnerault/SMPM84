@@ -12,7 +12,7 @@
   const app = () => window.SMPM_APP;
   const CATS = [
     ['fmpa', 'FMPA', 'Base des FMPA de l’année et comptes rendus PDF'],
-    ['itv', 'Interventions', 'Comptes rendus d’intervention et PDF'],
+    ['itv', 'Interventions', 'Comptes rendus d’intervention, PDF et fiches SOIEC'],
     ['themes', 'Validation des thèmes', 'Demandes des équipiers (en attente et traitées)'],
     ['valid', 'Validation annuelle', 'Évaluations GNR : réponses et PDF de chaque agent'],
     ['livrets', 'Livrets individuels', 'Livret de chaque agent (.xlsx, état au jour de l’archivage)'],
