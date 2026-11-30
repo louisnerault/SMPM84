@@ -912,6 +912,7 @@ body:not(.mode-intervention) .only-intervention { display: none; }
   border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer;
 }
 .fmpal-item:hover { border-color: var(--primary); }
+.fmpal-item[data-suppr] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .fmpal-item .fmpa-body { display: flex; flex-direction: column; align-items: flex-start; }
 .chip {
   display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 99px;

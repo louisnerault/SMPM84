@@ -2,7 +2,8 @@
 //   interv-mes    : comptes rendus dont l'utilisateur est le chef d'unité ;
 //   interv-toutes : toutes les interventions (conseillers techniques et administrateurs, modification sans délai).
 // Un appui ouvre l'intervention dans le formulaire (fmpa.js, instance SMPM_ITV), modifiable pendant
-// 24 h après l'envoi, ensuite en lecture seule. Dernière liste gardée sur l'appareil (consultation hors ligne).
+// 24 h après l'envoi, ensuite en lecture seule. Un appui long propose la suppression définitive
+// (conseillers techniques et administrateurs, action itv_delete). Dernière liste gardée sur l'appareil (consultation hors ligne).
 (() => {
   'use strict';
 
@@ -111,14 +112,53 @@
 
   function card(f, scope) {
     const [y, m, d] = (f.date || '').split('-').map(Number);
-    const btn = el('button', { type: 'button', class: 'fmpal-item', onclick: () => openOne(f) },
+    const gerer = !!(app().allInterv && app().allInterv());
+    const btn = el('button', { type: 'button', class: 'fmpal-item', 'data-suppr': gerer, onclick: () => openOne(f) },
       el('time', { class: 'fmpa-date', datetime: f.date },
         el('strong', { text: d ? String(d) : '–' }), el('span', { text: d ? `${MOIS[(m || 1) - 1]} ${String(y).slice(2)}` : '' })),
       el('div', { class: 'fmpa-body' },
         el('p', { class: 'fmpa-lieu', text: f.commune || 'Commune non renseignée' }),
         el('p', { class: 'fmpa-meta', text: [scope !== 'mine' && f.cu ? `CU ${f.cu}` : '', f.debut ? `Début ${f.debut}` : '', f.departement].filter(Boolean).join(' · ') }),
         status(f.droits || {})));
+    if (gerer) appuiLong(btn, () => supprimer(f));
     return el('li', null, btn);
+  }
+
+  // Appui long (~0,6 s) sans déplacement : lance fn et neutralise le clic qui suit le relâchement
+  function appuiLong(btn, fn) {
+    let t = null, x = 0, y = 0, declenche = false;
+    const stop = () => { clearTimeout(t); t = null; };
+    btn.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      declenche = false; x = e.clientX; y = e.clientY;
+      stop();
+      t = setTimeout(() => { t = null; declenche = true; try { navigator.vibrate && navigator.vibrate(30); } catch (err) {} fn(); }, 600);
+    });
+    btn.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => btn.addEventListener(n, stop));
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('click', e => { if (declenche) { declenche = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
+
+  async function supprimer(f) {
+    const [y, m, d] = (f.date || '').split('-');
+    const qui = [d ? `${d}/${m}/${y}` : '', f.commune, f.cu ? `CU ${f.cu}` : ''].filter(Boolean).join(' · ');
+    if (!confirm(`Supprimer définitivement l’intervention ${qui} ?\n\nElle disparaîtra pour tous les membres. Cette action est irréversible.`)) return;
+    setState('Suppression…');
+    try {
+      await app().api('itv_delete', { token: app().token(), id: f.id });
+      Object.keys(S.data).forEach(k => {
+        if (!S.data[k]) return;
+        S.data[k].interventions = S.data[k].interventions.filter(x => x.id !== f.id);
+        store.set(KEY(k), JSON.stringify(S.data[k]));
+      });
+      render();
+      setState('Intervention supprimée.');
+    } catch (err) {
+      if (app().AUTH_ERRORS.includes(err.message)) return app().logout();
+      setState(err instanceof app().NetworkError ? app().netLabel() + ' : suppression impossible pour l’instant.'
+        : err.message === 'Action inconnue' ? 'La suppression n’est pas encore activée sur le serveur (redéploiement du back-end à faire).' : err.message, true);
+    }
   }
 
   function status(d) {

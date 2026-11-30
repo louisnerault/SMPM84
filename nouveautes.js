@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 224, titre: 'Supprimer une intervention ou une FMPA', texte: 'Dans les listes « Toutes les interventions » et « Toutes les FMPA », un appui long sur une ligne permet de la supprimer définitivement, après confirmation.', pour: ['ctd', 'admin'] },
     { v: 223, titre: 'Intervention : GPS obligatoire', texte: 'Les coordonnées GPS sont désormais obligatoires pour déclarer une intervention : pointez sur la carte, utilisez « Ma position » ou saisissez-les.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 222, titre: 'Audience : détail des vues', texte: 'Dans Administration › Audience, touchez un agent de la liste pour voir ses vues rubrique par rubrique, avec leur nombre et la dernière consultation.', pour: ['ctd', 'admin'] },
     { v: 219, titre: 'Heures réalisées dans le cadre du GFOR', texte: 'Dans « Heures chefs de section › GFOR », saisissez les heures de formation d’un agent (sans quota). Elles n’entrent dans aucun autre compteur.', pour: ['chef_section', 'ctd', 'admin'] },
