@@ -303,6 +303,13 @@
     return `<dl class="orga-infos ng-card">${l.map(([k, v]) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">À renseigner</span>'}</dd>`).join('')}</dl>`;
   }
 
+  // Formulaire d'intervention : personnels de la garde cochés et date de la garde (fmpa.js : SMPM_ITV.prefill)
+  function versIntervention() {
+    const p = maGarde() || (data && data.postes[0]);
+    if (p && window.SMPM_ITV && window.SMPM_ITV.prefill) window.SMPM_ITV.prefill({ date: p.date, presents: (p.presents || []).map(x => x.label) });
+    app().goto('interv-new');
+  }
+
   // ---------- actions ----------
   const suivante = id => { const i = ETAPES.findIndex(e => e.id === id); return ETAPES[Math.min(i + 1, ETAPES.length - 1)].page; };
 
@@ -326,12 +333,12 @@
     } else if (k === 'interv') {
       const val = brouillon.interv || (maGarde() || {}).itv;
       r = await call('interventions', { id, interventions: val });
-      apres = val === 'oui' ? 'interv-new' : suivante('interv');
+      apres = val === 'oui' ? 'interv' : suivante('interv');
     }
     if (!r) { render(); return; }
     Object.keys(brouillon).forEach(x => delete brouillon[x]);
     await load();
-    if (apres) app().goto(apres);
+    if (apres === 'interv') versIntervention(); else if (apres) app().goto(apres);
   }
 
   async function onClick(ev) {
@@ -345,7 +352,7 @@
     const ft = ev.target.closest('[data-ftout]');
     if (ft) { fTout.etat = ft.dataset.ftout; render(); return; }
     const go = ev.target.closest('[data-go]');
-    if (go) { msg = ''; app().goto(go.dataset.go); return; }
+    if (go) { msg = ''; if (go.dataset.go === 'interv-new') versIntervention(); else app().goto(go.dataset.go); return; }
     const s = ev.target.closest('[data-seg]');
     if (s) { brouillon[s.dataset.seg] = s.dataset.v; msg = ''; render(); return; }
     const d = ev.target.closest('[data-duree]');

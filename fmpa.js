@@ -89,6 +89,7 @@
       renderPending();
       flush();
       if (S.done) { showDone(); return; }
+      if (S.def) applyPrefill();
       if (!S.loaded && !S.loading) load();
       else render();
     }
@@ -214,7 +215,34 @@
         return;
       }
       if (changed) restoreDeclaration();
+      applyPrefill();
       render();
+    }
+
+    // Préremplissage demandé par une autre rubrique (ex. garde postée NEIGE : personnels de la garde cochés,
+    // date de la garde). N'efface rien : complète seulement les cases vides de la déclaration en cours.
+    function prefill(p) { S.prefill = p || null; }
+    function applyPrefill() {
+      const p = S.prefill;
+      if (!p || !S.def || S.mode !== 'declare') return;
+      S.prefill = null;
+      const cle = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
+      const voulus = new Set((p.presents || []).map(cle));
+      items().forEach(it => {
+        if (p.date && it.type === 'date' && /date/i.test(it.title) && (!S.answers[it.id] || S.answers[it.id] === today())) S.answers[it.id] = p.date;
+        if ((it.type !== 'grid' && it.type !== 'checkgrid') || !voulus.size) return;
+        const col = (it.cols || []).find(c => /travail|\btt\b|garde|pr[ée]sent/i.test(c)) || (it.cols || [])[0];
+        if (!col) return;
+        const val = gridValue(it);
+        let n = 0;
+        it.rows.forEach((label, i) => {
+          if (!voulus.has(cle(label)) || [].concat(val[i] || []).length) return;
+          val[i] = it.type === 'checkgrid' ? [col] : col;
+          n++;
+        });
+        if (n) S.answers[it.id] = val;
+      });
+      saveDraft();
     }
 
     // Déclaration en cours : brouillon de l'appareil s'il correspond au formulaire, sinon préremplissage
@@ -1665,7 +1693,7 @@
     }
 
     renderPending();
-    return { open, openRecord, reset, flush, prefetch, pending: () => pendingList().length, renderPending };
+    return { open, openRecord, reset, flush, prefetch, prefill, pending: () => pendingList().length, renderPending };
   }
 
   // Leaflet (carte) : chargé à la première ouverture de la carte seulement, depuis le dépôt
