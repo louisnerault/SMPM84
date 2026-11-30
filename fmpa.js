@@ -226,19 +226,21 @@
     // Préremplissage automatique (ex. garde postée NEIGE ouverte) : une seule fois par déclaration (submission id)
     function autoPrefill() {
       if (!C.autoPrefill || S.mode !== 'declare' || S.prefill || !S.sid || S.autoSid === S.sid) return;
-      S.autoSid = S.sid;
       const p = C.autoPrefill();
-      if (p) S.prefill = p;
+      if (p) { S.prefill = p; S.autoSid = S.sid; }   // pas de garde ouverte : on réessaiera à la prochaine ouverture
     }
     function applyPrefill() {
       const p = S.prefill;
       if (!p || !S.def || S.mode !== 'declare') return;
       S.prefill = null;
       const cle = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
-      const voulus = new Set((p.presents || []).map(cle));
+      // « NOM|PRÉNOM » : une ligne de grille « NOM », « NOM Prénom » ou « Prénom NOM » correspond
+      const formes = x => { const [nom, pre] = String(x || '').split('|'); return pre !== undefined ? [cle(nom), cle(nom + ' ' + pre)] : [cle(x)]; };
+      const voulus = new Set((p.presents || []).flatMap(formes));
       items().forEach(it => {
         if (p.cu && C.imp3List && isImp3Item(it) && it.choices) {
-          const k = cle(p.cu), nom = cle(String(p.cu).split(' ')[0]);
+          const [n0, p0] = String(p.cu).split('|');
+          const k = p0 !== undefined ? cle(n0 + ' ' + p0) : cle(p.cu), nom = p0 !== undefined ? cle(n0) : cle(String(p.cu).split(' ')[0]);
           const c = it.choices.find(x => cle(x.v) === k) || it.choices.find(x => cle(x.v) === nom || cle(x.v).split(' ').includes(nom));
           if (c) S.answers[it.id] = c.v;
         }

@@ -115,7 +115,7 @@
   const KEY_GARDE = 'smpm_neige_garde';
   function memoriser(p) {
     try {
-      if (p) localStorage.setItem(KEY_GARDE, JSON.stringify({ id: p.id, date: p.date, chef: p.chef, presents: (p.presents || []).map(x => x.label) }));
+      if (p) localStorage.setItem(KEY_GARDE, JSON.stringify({ id: p.id, date: p.date, chef: p.chef, chefCle: (p.presents || []).filter(x => x.label === p.chef).map(x => x.cle)[0] || '', presents: (p.presents || []).map(x => ({ cle: x.cle, label: x.label })) }));
       else if (data) localStorage.removeItem(KEY_GARDE);
     } catch (e) { /* stockage indisponible */ }
   }
@@ -125,7 +125,10 @@
   function prefillItv() {
     const g = gardeMemo();
     if (!g) return null;
-    return { date: g.date, cu: g.chef, presents: (g.presents || []).filter(x => x !== g.chef), choix: /milieu\s+enneig/i };
+    // personnes en clé « NOM|PRÉNOM » : la grille de présence du formulaire ne contient que les NOMS
+    const cleDe = x => (typeof x === 'string' ? x : x.cle || x.label);
+    const autres = (g.presents || []).filter(x => (typeof x === 'string' ? x : x.label) !== g.chef);
+    return { date: g.date, cu: g.chefCle || g.chef, presents: autres.map(cleDe), choix: /milieu\s+enneig/i };
   }
 
   // Rappel flottant en haut de l'écran à partir de 18h tant que la garde du chef de poste n'est pas fermée
