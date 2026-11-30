@@ -167,7 +167,7 @@
     }
     const autres = data.postes.filter(x => !(x.moiChef && x.statut !== 'clos'));
     if (autres.length) {
-      h += `<h2 class="section-title">Gardes récentes</h2><ul class="ng-hist">${autres.map(x => {
+      h += `<h2 class="section-title">${data.superviseur ? 'Gardes en cours et récentes' : 'Gardes récentes'}</h2><ul class="ng-hist">${autres.map(x => {
         const n = (x.manques || []).filter(m => m !== 'fermeture du poste').length;
         return `<li class="ng-hist-item"><div class="ng-hist-l"><strong>${esc(dCourt(x.date))} · ${esc(hm(x.heure))}</strong><span>${esc(x.chef)} · ${(x.presents || []).length} présents</span></div>
           <div class="ng-hist-r">${x.man === 'fait' ? `<span class="chip chip-edit">${fmtH(x.manH)}</span>` : ''}
@@ -246,7 +246,7 @@
     if (!box) return;
     if (!data) { box.innerHTML = ''; return; }
     const mien = maGarde();
-    const p = mien || (data.superviseur ? gardesOuvertes()[0] : null);
+    const p = mien;   // bandeau et étapes : uniquement la garde du chef de poste (les autres sont dans la liste / Toutes les gardes)
     const focus = document.activeElement && document.activeElement.id === 'neige-filtre';
     if (etape === 'toutes') {
       box.innerHTML = (msg ? `<p class="error" role="alert">${esc(msg)}</p>` : '') + vueToutes();
@@ -254,7 +254,7 @@
     }
     let corps;
     if (etape === 'ouverture') corps = vueOuverture();
-    else if (!mien) corps = (p ? resumeLecture(p) : '') + lectureSeule(p);
+    else if (!mien) corps = lectureSeule(null);
     else corps = etape === 'inventaire' ? vueInventaire(mien) : etape === 'manoeuvre' ? vueManoeuvre(mien) : etape === 'interv' ? vueInterv(mien) : vueFermeture(mien);
     box.innerHTML = entete(p) + stepper(p) + (msg ? `<p class="error" role="alert">${esc(msg)}</p>` : '') + corps;
     if (focus) { const i = $('#neige-filtre'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
