@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 240, titre: 'SOIEC : couleurs, dessin et gomme', texte: 'Dans le schéma, choisissez la couleur des symboles et des traits, et changez-la ensuite sans rien supprimer. Les modes Dessiner (trait à main levée) et Gommer complètent Déplacer et Relier.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 239, titre: 'SOIEC : schéma en plein écran', texte: 'Le schéma tactique passe en plein écran et en paysage, avec les symboles dans une bande qui défile en bas. Pour déplacer un symbole, faites un appui long dessus puis glissez : un simple glissement fait défiler la page.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 238, titre: 'Interventions pendant une garde postée NEIGE', texte: 'Garde ouverte, toute nouvelle intervention est préremplie (chef de poste en CU, équipiers en temps de travail, ITV milieu enneigé) et rattachée à la garde, signalée par une maison au flocon. Un rappel s’affiche après 18h tant que la garde n’est pas fermée.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 238, titre: 'Toutes les gardes postées NEIGE', texte: 'Dans Gardes postées NEIGE, la sous-rubrique « Toutes les gardes » regroupe les gardes du Mont Serein : heures de manœuvre, gardes à compléter, détail de chaque garde.', pour: ['chef_section', 'ctd', 'admin'] },

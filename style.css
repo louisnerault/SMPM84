@@ -2701,8 +2701,8 @@ label.soiec-chk input { width: 22px; height: 22px; margin: 0; flex: none; }
 #soiec-svg [data-n].pris .halo { fill: rgba(29, 79, 145, .2); stroke: #1d4f91; stroke-width: 2; stroke-dasharray: none; }
 .soiec-canvas-wrap { position: relative; }
 .soiec-fs-btn {
-  position: absolute; top: 6px; left: 6px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
-  min-height: 38px; padding: 0 10px; border: 1px solid #c9d3df; border-radius: 9px; background: rgba(255,255,255,.92);
+  position: absolute; top: 4px; left: 4px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 38px; height: 38px; padding: 0; border: 1px solid #c9d3df; border-radius: 9px; background: rgba(255,255,255,.92);
   color: #1d4f91; font-weight: 700; font-size: .82rem; box-shadow: 0 1px 4px rgba(19,34,56,.15);
 }
 .soiec-rot { display: none; }
@@ -2750,18 +2750,21 @@ body.soiec-fs-on { overflow: hidden; }
   .soiec-fs .soiec-palette svg { width: 30px; height: 24px; }
   .soiec-fs .soiec-sel { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); left: calc(50% + 60px); width: min(560px, calc(100% - 150px)); }
 }
-#soiec-svg .glyph { fill: none; stroke: #132238; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-#soiec-svg .glyph .g-f { fill: #132238; }
-#soiec-svg .glyph .g-t { fill: #132238; stroke: none; font: 700 11px Arial, sans-serif; text-anchor: middle; }
-#soiec-svg .g-lab { fill: #132238; font: 600 11px Arial, sans-serif; text-anchor: middle; pointer-events: none; }
+#soiec-svg .glyph { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#soiec-svg .glyph .g-f { fill: currentColor; }
+#soiec-svg .glyph .g-t { fill: currentColor; stroke: none; font: 700 11px Arial, sans-serif; text-anchor: middle; }
+#soiec-svg .g-lab { fill: currentColor; font: 600 11px Arial, sans-serif; text-anchor: middle; pointer-events: none; }
 #soiec-svg .g-lab.big { font-weight: 700; pointer-events: auto; }
 #soiec-svg [data-n] { cursor: grab; }
 #soiec-svg .halo { fill: transparent; stroke: none; }
 #soiec-svg .halo.on { fill: rgba(29, 79, 145, .12); stroke: #1d4f91; stroke-width: 1.5; stroke-dasharray: 4 3; }
-#soiec-svg .lk { stroke: #132238; stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+#soiec-svg .lk { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 #soiec-svg .lk-tendue { stroke-width: 4.5; }
 #soiec-svg .lk-pointille { stroke-dasharray: 7 6; }
-#soiec-svg .lk.on { stroke: #1d4f91; }
+#soiec-svg .lk-sel { fill: none; stroke: rgba(29, 79, 145, .28); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#soiec-svg .hit { fill: none; }
+#soiec-svg.soiec-outil { touch-action: none; cursor: crosshair; }
+#soiec-svg.soiec-outil [data-n] { cursor: crosshair; }
 #soiec-svg .hit { stroke: transparent; stroke-width: 18; cursor: pointer; }
 .soiec-sel { margin-top: 8px; padding: 10px; border: 1px solid var(--primary); border-radius: 10px; background: var(--primary-soft); }
 .soiec-sel input { margin: 6px 0; }
@@ -2895,3 +2898,14 @@ body.soiec-fs-on { overflow: hidden; }
 .ng-det > summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background .6s; }
 .ng-det > summary.ng-appui { background: color-mix(in srgb, var(--danger) 16%, var(--card)); }
 .fmpal-item:has(> .itv-garde) .fmpa-body { padding-right: 46px; }
+
+/* SOIEC : pastilles de couleur (outils et encadré de modification) */
+.soiec-coul { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.soiec-coul button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--card); background: var(--sw); box-shadow: 0 0 0 1px var(--line); }
+.soiec-coul button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--primary); }
+#soiec-coul-outil { display: flex; align-items: center; }
+.soiec-sel .soiec-coul { margin-top: 6px; flex-basis: 100%; }
+.soiec-fs .soiec-sel .soiec-coul { margin-top: 0; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .soiec-fs #soiec-coul-outil .soiec-coul { display: grid; grid-template-columns: repeat(3, 30px); gap: 5px; justify-content: center; width: 100%; }
+}

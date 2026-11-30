@@ -100,6 +100,12 @@
   ];
   const SYMS = Object.fromEntries(SYM.map(s => [s[0], s]));
   const TRAITS = [['corde', 'Corde'], ['tendue', 'Corde tendue'], ['pointille', 'Pointillés']];
+  // Couleurs des symboles, traits et dessins à main levée
+  const NOIR = '#132238';
+  const COULEURS = [[NOIR, 'Noir'], ['#d62b2b', 'Rouge'], ['#1d6fb8', 'Bleu'], ['#2e9d4f', 'Vert'], ['#e67e00', 'Orange'], ['#8e44ad', 'Violet']];
+  const coulOk = c => (COULEURS.some(x => x[0] === c) ? c : NOIR);
+  const pastilles = (actuelle, attr) => `<div class="soiec-coul" role="group" aria-label="Couleur">${COULEURS.map(c =>
+    `<button type="button" ${attr}="${c[0]}" style="--sw:${c[0]}" title="${c[1]}" aria-label="${c[1]}" aria-pressed="${actuelle === c[0]}"></button>`).join('')}</div>`;
   const W = 600, H = 420;          // repère du schéma (grille de 30)
 
   // ---------------------------------------------------------------- brouillon
@@ -110,7 +116,7 @@
       S: '', O: '', I: '', E: Array.from({ length: 6 }, () => ({ qui: '', mission: '' })),
       C: '', montante: '', descendante: '', securite: '',
       env: {}, hum: {}, tech: {}, niveau: '', reevals: [],
-      materiel: [], schema: { nodes: [], links: [], n: 0 },
+      materiel: [], schema: { nodes: [], links: [], traits: [], n: 0 },
     };
   }
   let d = null;
@@ -180,7 +186,8 @@
 
       <section class="soiec-p" data-p="schema" hidden>
         <div class="soiec-tools">
-          <div class="seg" id="soiec-mode"><button type="button" data-v="move">Déplacer</button><button type="button" data-v="link">Relier</button></div>
+          <div class="seg" id="soiec-mode"><button type="button" data-v="move">Déplacer</button><button type="button" data-v="link">Relier</button><button type="button" data-v="draw">Dessiner</button><button type="button" data-v="erase">Gommer</button></div>
+          <div id="soiec-coul-outil"></div>
           <div class="seg" id="soiec-trait">${TRAITS.map(t => `<button type="button" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
           <button type="button" class="soiec-btn" id="soiec-undo">Annuler</button>
           <button type="button" class="soiec-btn danger" id="soiec-clear">Tout effacer</button>
@@ -188,11 +195,11 @@
         <p class="muted small" id="soiec-hint"></p>
         <p class="soiec-rot">Tournez le téléphone à l’horizontale pour un schéma plus grand.</p>
         <div class="soiec-canvas-wrap">
-          <button type="button" class="soiec-fs-btn" id="soiec-fs" aria-label="Plein écran"></button>
+          <button type="button" class="soiec-fs-btn" id="soiec-fs" aria-label="Plein écran" title="Plein écran"></button>
           <svg id="soiec-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schéma tactique">
             <defs><pattern id="soiec-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#c9d3df" stroke-width="1"/></pattern></defs>
             <rect width="${W}" height="${H}" fill="#ffffff"/><rect width="${W}" height="${H}" fill="url(#soiec-grid)"/>
-            <g id="soiec-links"></g><g id="soiec-nodes"></g>
+            <g id="soiec-traits"></g><g id="soiec-links"></g><g id="soiec-nodes"></g>
           </svg>
         </div>
         <div id="soiec-sel" class="soiec-sel" hidden></div>
@@ -275,21 +282,29 @@
   // ---------------------------------------------------------------- schéma
   let mode = 'move';
   let trait = 'corde';
-  let sel = null;          // { t: 'n' | 'l', id }
+  let couleur = NOIR;      // couleur des prochains symboles, traits et dessins
+  let sel = null;          // { t: 'n' | 'l' | 'tr', id }
+  let trace = null;        // dessin à main levée en cours
+  let gomme = null;        // gommage en cours
   let source = null;       // nœud de départ en mode « Relier »
   let drag = null;
   const undo = [];
   const snap = () => { undo.push(JSON.stringify(d.schema)); if (undo.length > 40) undo.shift(); };
   const node = id => d.schema.nodes.find(n => n.id === id);
+  const traits = () => (d.schema.traits = d.schema.traits || []);
 
   function majOutils() {
     $$('#soiec-mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === mode)));
     $$('#soiec-trait button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === trait)));
-    $('#soiec-trait').hidden = mode !== 'link';
+    $('#soiec-trait').hidden = !(mode === 'link' || mode === 'draw');
+    $('#soiec-coul-outil').innerHTML = mode === 'erase' ? '' : pastilles(couleur, 'data-coul');
+    $('#soiec-svg').classList.toggle('soiec-outil', mode === 'draw' || mode === 'erase');
     $('#soiec-undo').disabled = !undo.length;
     $('#soiec-hint').textContent = mode === 'link'
       ? (source ? 'Touchez le second symbole pour tirer le trait.' : 'Touchez un premier symbole, puis un second : un trait les relie.')
-      : 'Touchez un symbole de la palette pour l’ajouter. Appui long sur un symbole pour le déplacer ; toucher un symbole ou un trait pour le modifier.';
+      : mode === 'draw' ? 'Dessinez au doigt sur le schéma (choisissez la couleur et le type de trait).'
+      : mode === 'erase' ? 'Passez le doigt sur un dessin, un trait ou un symbole pour l’effacer (Annuler pour revenir en arrière).'
+      : 'Touchez un symbole de la palette pour l’ajouter. Appui long sur un symbole pour le déplacer ; toucher un symbole, un trait ou un dessin pour le modifier.';
   }
   // rayon d'un symbole : les traits s'arrêtent à son bord au lieu de le traverser
   const rayon = n => (n.s === 'relais' ? 4 : n.s === 'texte' ? 14 : 19) * (n.k || 1);
@@ -304,18 +319,30 @@
       if (!a || !b) return '';
       const [x1, y1, x2, y2] = bout(a, b);
       const on = sel && sel.t === 'l' && sel.id === l.id;
-      return `<g data-l="${l.id}"><line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
-        <line class="lk lk-${l.s}${on ? ' on' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/></g>`;
+      return `<g data-l="${l.id}" style="color:${coulOk(l.c)}"><line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
+        ${on ? `<line class="lk-sel" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>` : ''}
+        <line class="lk lk-${l.s}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/></g>`;
+    }).join('');
+  }
+  // dessins à main levée : points [x0, y0, x1, y1…] en coordonnées du schéma
+  const cheminDe = p => (p.length < 4 ? `M${p[0]} ${p[1]}l0.01 0` : 'M' + p[0] + ' ' + p[1] + 'L' + p.slice(2).join(' '));
+  function renderTraits() {
+    $('#soiec-traits').innerHTML = traits().map(t => {
+      const on = sel && sel.t === 'tr' && sel.id === t.id;
+      const dd = cheminDe(t.p);
+      return `<g data-tr="${t.id}" style="color:${coulOk(t.c)}"><path class="hit" d="${dd}"/>
+        ${on ? `<path class="lk-sel" d="${dd}"/>` : ''}<path class="lk lk-${t.s} main" d="${dd}"/></g>`;
     }).join('');
   }
   function renderSchema(gardePanneau) {
+    renderTraits();
     renderLinks();
     $('#soiec-nodes').innerHTML = d.schema.nodes.map(n => {
       const sy = SYMS[n.s] || SYMS.relais;
       const k = n.k || 1;
       const on = (sel && sel.t === 'n' && sel.id === n.id) || source === n.id;
       const lab = n.s === 'texte' ? '' : n.lab;
-      return `<g data-n="${n.id}" transform="translate(${n.x} ${n.y})">
+      return `<g data-n="${n.id}" transform="translate(${n.x} ${n.y})" style="color:${coulOk(n.c)}">
         <circle class="halo${on ? ' on' : ''}" r="${Math.max(14, Math.round(23 * k))}"/>
         ${n.s === 'texte' ? `<text class="g-lab big" y="6" style="font-size:${Math.round(16 * k)}px">${esc(n.lab || 'Texte')}</text>`
           : `<g class="glyph" transform="rotate(${n.r || 0}) scale(${k})">${sy[2]}</g>`}
@@ -338,13 +365,13 @@
           <button type="button" class="soiec-btn" data-act="moins">−</button>
           <button type="button" class="soiec-btn" data-act="plus">+</button>
           <button type="button" class="soiec-btn danger" data-act="del">Supprimer</button>
-        </div>`;
+        </div>${pastilles(coulOk(n.c), 'data-recoul')}`;
     } else {
-      const l = d.schema.links.find(x => x.id === sel.id);
+      const l = sel.t === 'l' ? d.schema.links.find(x => x.id === sel.id) : traits().find(x => x.id === sel.id);
       if (!l) { sel = null; return renderSel(); }
-      box.innerHTML = `<strong>Trait</strong><div class="soiec-sel-b">
+      box.innerHTML = `<strong>${sel.t === 'l' ? 'Trait' : 'Dessin'}</strong><div class="soiec-sel-b">
         ${TRAITS.map(t => `<button type="button" class="soiec-btn" data-act="s-${t[0]}" aria-pressed="${l.s === t[0]}">${t[1]}</button>`).join('')}
-        <button type="button" class="soiec-btn danger" data-act="del">Supprimer</button></div>`;
+        <button type="button" class="soiec-btn danger" data-act="del">Supprimer</button></div>${pastilles(coulOk(l.c), 'data-recoul')}`;
     }
   }
   function svgPt(ev) {
@@ -357,7 +384,7 @@
   function ajouterSymbole(s) {
     snap();
     const k = d.schema.n++;
-    const n = { id: 'n' + Date.now().toString(36) + k, s, x: 60 + (k % 8) * 65, y: 60 + (Math.floor(k / 8) % 5) * 75, r: 0, k: 1, lab: '' };
+    const n = { id: 'n' + Date.now().toString(36) + k, s, x: 110 + (k % 7) * 65, y: 80 + (Math.floor(k / 7) % 5) * 70, r: 0, k: 1, lab: '', c: couleur };
     d.schema.nodes.push(n);
     sel = mode === 'move' ? { t: 'n', id: n.id } : null;
     save(); renderSchema();
@@ -367,7 +394,7 @@
     if (a === b) return;
     if (d.schema.links.some(l => (l.a === a && l.b === b) || (l.a === b && l.b === a))) return;
     snap();
-    d.schema.links.push({ id: 'l' + Date.now().toString(36) + d.schema.links.length, a, b, s: trait });
+    d.schema.links.push({ id: 'l' + Date.now().toString(36) + d.schema.links.length, a, b, s: trait, c: couleur });
     save();
   }
   // Toucher du schéma : un toucher simple sélectionne (ou relie, en mode Relier) ; un appui long (~0,4 s)
@@ -379,6 +406,8 @@
     if (gN) return { t: 'n', id: gN.dataset.n };
     const gL = target.closest('[data-l]');
     if (gL) return { t: 'l', id: gL.dataset.l };
+    const gT = target.closest('[data-tr]');
+    if (gT) return { t: 'tr', id: gT.dataset.tr };
     return null;
   }
   function prendre(pid, id, ev) {
@@ -393,8 +422,44 @@
     const g = $(`#soiec-nodes [data-n="${id}"]`);
     if (g) g.classList.add('pris');
   }
+  function svgBrut(ev) {
+    const svg = $('#soiec-svg');
+    const p = svg.createSVGPoint();
+    p.x = ev.clientX; p.y = ev.clientY;
+    const r = p.matrixTransform(svg.getScreenCTM().inverse());
+    return [Math.round(Math.max(0, Math.min(W, r.x)) * 10) / 10, Math.round(Math.max(0, Math.min(H, r.y)) * 10) / 10];
+  }
+  // gomme : efface le dessin, le trait ou le symbole sous le doigt
+  function gommer(ev) {
+    const el = document.elementFromPoint(ev.clientX, ev.clientY);
+    const c = el && $('#soiec-svg').contains(el) ? cibleDe(el) : null;
+    if (!c) return;
+    if (c.t === 'tr') d.schema.traits = traits().filter(t => t.id !== c.id);
+    if (c.t === 'l') d.schema.links = d.schema.links.filter(l => l.id !== c.id);
+    if (c.t === 'n') {
+      d.schema.nodes = d.schema.nodes.filter(n => n.id !== c.id);
+      d.schema.links = d.schema.links.filter(l => l.a !== c.id && l.b !== c.id);
+    }
+    gomme.fait = true;
+    renderSchema();
+  }
   function onDown(ev) {
     if (ev.button) return;
+    if (mode === 'draw' || mode === 'erase') {
+      ev.preventDefault();
+      try { $('#soiec-svg').setPointerCapture(ev.pointerId); } catch (e) {}
+      sel = null; renderSel();
+      snap();
+      if (mode === 'draw') {
+        trace = { pid: ev.pointerId, p: svgBrut(ev), el: null };
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('style', 'color:' + couleur);
+        g.innerHTML = `<path class="lk lk-${trait} main" d="${cheminDe(trace.p)}"/>`;
+        $('#soiec-traits').appendChild(g);
+        trace.el = g.firstChild;
+      } else { gomme = { pid: ev.pointerId, fait: false }; gommer(ev); }
+      return;
+    }
     const cible = cibleDe(ev.target);
     geste = { pid: ev.pointerId, x: ev.clientX, y: ev.clientY, cible, t: null, bouge: false };
     if (cible && cible.t === 'n' && mode === 'move') {
@@ -404,6 +469,16 @@
     }
   }
   function onMove(ev) {
+    if (trace && ev.pointerId === trace.pid) {
+      ev.preventDefault();
+      const [x, y] = svgBrut(ev);
+      const n = trace.p.length;
+      if (Math.hypot(x - trace.p[n - 2], y - trace.p[n - 1]) < 2.5) return;   // points trop proches : ignorés
+      trace.p.push(x, y);
+      trace.el.setAttribute('d', cheminDe(trace.p));
+      return;
+    }
+    if (gomme && ev.pointerId === gomme.pid) { ev.preventDefault(); gommer(ev); return; }
     if (drag && ev.pointerId === drag.pid) {
       ev.preventDefault();
       const n = node(drag.id);
@@ -424,6 +499,16 @@
     }
   }
   function onUp(ev) {
+    if (trace && ev.pointerId === trace.pid) {
+      traits().push({ id: 't' + Date.now().toString(36) + traits().length, s: trait, c: couleur, p: trace.p.slice(0, 4000) });
+      trace = null; save(); renderSchema();
+      return;
+    }
+    if (gomme && ev.pointerId === gomme.pid) {
+      if (gomme.fait) save(); else undo.pop();
+      gomme = null; majOutils();
+      return;
+    }
     if (drag && ev.pointerId === drag.pid) {
       if (drag.moved) save();
       drag = null; geste = null;
@@ -442,8 +527,8 @@
         if (!source) source = cible.id;
         else { relier(source, cible.id); source = null; }
       } else sel = (sel && sel.t === 'n' && sel.id === cible.id) ? null : { t: 'n', id: cible.id };
-    } else if (cible && cible.t === 'l' && mode === 'move') {
-      sel = { t: 'l', id: cible.id };
+    } else if (cible && (cible.t === 'l' || cible.t === 'tr') && mode === 'move') {
+      sel = { t: cible.t, id: cible.id };
     } else { sel = null; source = null; }
     renderSchema();
   }
@@ -457,6 +542,7 @@
     document.body.classList.toggle('soiec-fs-on', on);
     $('#soiec-fs').innerHTML = on ? FS_OFF : FS_ON;
     $('#soiec-fs').setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+    $('#soiec-fs').title = on ? 'Quitter le plein écran' : 'Plein écran';
     try {
       if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
@@ -468,10 +554,18 @@
     } catch (e) { /* iPhone : pas d'API plein écran, l'affichage occupe quand même tout l'écran */ }
     renderSchema();
   }
-  const FS_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Plein écran</span>';
-  const FS_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>Quitter</span>';
+  const FS_ON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  const FS_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && pleinEcran) basculerPleinEcran(false); });
 
+  // Nouvelle couleur de l'élément sélectionné (symbole, trait ou dessin), sans le supprimer
+  function recolorer(c) {
+    couleur = coulOk(c);
+    if (!sel) return renderSchema();
+    const el = sel.t === 'n' ? node(sel.id) : (sel.t === 'l' ? d.schema.links : traits()).find(x => x.id === sel.id);
+    if (!el) return renderSchema();
+    snap(); el.c = couleur; save(); renderSchema();
+  }
   function selAction(act) {
     if (!sel) return;
     snap();
@@ -486,9 +580,15 @@
         sel = null;
       }
     } else {
-      const l = d.schema.links.find(x => x.id === sel.id);
+      const liste = sel.t === 'l' ? d.schema.links : traits();
+      const l = liste.find(x => x.id === sel.id);
+      if (!l) { sel = null; return renderSchema(); }
       if (act.startsWith('s-')) { l.s = act.slice(2); trait = l.s; }
-      if (act === 'del') { d.schema.links = d.schema.links.filter(x => x.id !== l.id); sel = null; }
+      if (act === 'del') {
+        if (sel.t === 'l') d.schema.links = d.schema.links.filter(x => x.id !== l.id);
+        else d.schema.traits = traits().filter(x => x.id !== l.id);
+        sel = null;
+      }
     }
     save(); renderSchema();
   }
@@ -496,9 +596,9 @@
   // Image PNG du schéma (pour le PDF) : SVG autonome rendu dans un canevas
   function schemaPng() {
     return new Promise(resolve => {
-      if (!d.schema.nodes.length) return resolve('');
+      if (!d.schema.nodes.length && !traits().length) return resolve('');
       const svg = $('#soiec-svg').cloneNode(true);
-      svg.querySelectorAll('.halo, .hit').forEach(e => e.remove());
+      svg.querySelectorAll('.halo, .hit, .lk-sel').forEach(e => e.remove());
       svg.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
       svg.setAttribute('width', 1500); svg.setAttribute('height', 1050);
       const st = document.createElementNS('http://www.w3.org/2000/svg', 'style');
@@ -519,10 +619,10 @@
     });
   }
   // Styles du dessin, repris dans l'image exportée (le CSS de la page n'y est pas)
-  const SVG_CSS = `.glyph{fill:none;stroke:#132238;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-    .glyph .g-f{fill:#132238}.glyph .g-t{fill:#132238;stroke:none;font:700 11px Arial,sans-serif;text-anchor:middle}
-    .g-lab{fill:#132238;font:600 11px Arial,sans-serif;text-anchor:middle}.g-lab.big{font-weight:700}
-    .lk{stroke:#132238;stroke-width:2.2;stroke-linecap:round}.lk-tendue{stroke-width:4.5}.lk-pointille{stroke-dasharray:7 6}`;
+  const SVG_CSS = `.glyph{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    .glyph .g-f{fill:currentColor}.glyph .g-t{fill:currentColor;stroke:none;font:700 11px Arial,sans-serif;text-anchor:middle}
+    .g-lab{fill:currentColor;font:600 11px Arial,sans-serif;text-anchor:middle}.g-lab.big{font-weight:700}
+    .lk{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.lk-tendue{stroke-width:4.5}.lk-pointille{stroke-dasharray:7 6}`;
 
   // ---------------------------------------------------------------- envoi
   function fiche(png) {
@@ -644,12 +744,14 @@
       if (b.dataset.delReeval != null) { d.reevals.splice(+b.dataset.delReeval, 1); save(); return renderRisk(); }
       if (b.dataset.delMat != null) { d.materiel.splice(+b.dataset.delMat, 1); save(); return renderMat(); }
       if (b.id === 'soiec-fs') return basculerPleinEcran(!pleinEcran);
-      if (b.closest('#soiec-mode')) { mode = b.dataset.v; source = null; if (mode === 'link') sel = null; return renderSchema(); }
+      if (b.closest('#soiec-mode')) { mode = b.dataset.v; source = null; if (mode !== 'move') sel = null; return renderSchema(); }
+      if (b.dataset.coul) { couleur = coulOk(b.dataset.coul); return majOutils(); }
+      if (b.dataset.recoul) return recolorer(b.dataset.recoul);
       if (b.closest('#soiec-trait')) { trait = b.dataset.v; return majOutils(); }
       if (b.dataset.s) return ajouterSymbole(b.dataset.s);
       if (b.dataset.act) return selAction(b.dataset.act);
       if (b.id === 'soiec-undo') { if (undo.length) { d.schema = JSON.parse(undo.pop()); sel = null; source = null; save(); renderSchema(); } return; }
-      if (b.id === 'soiec-clear') { if (d.schema.nodes.length && confirm('Effacer tout le schéma ?')) { snap(); d.schema = { nodes: [], links: [], n: 0 }; sel = null; save(); renderSchema(); } return; }
+      if (b.id === 'soiec-clear') { if ((d.schema.nodes.length || traits().length) && confirm('Effacer tout le schéma ?')) { snap(); d.schema = { nodes: [], links: [], traits: [], n: 0 }; sel = null; save(); renderSchema(); } return; }
       if (b.id === 'soiec-send') return envoyer();
       if (b.id === 'soiec-new') {
         if (!confirm('Commencer une nouvelle fiche ? La saisie en cours sera effacée.')) return;
@@ -671,7 +773,7 @@
     svg.addEventListener('pointercancel', onUp);
     svg.addEventListener('contextmenu', e => e.preventDefault());
     // pendant un déplacement, le glissement du doigt ne fait pas défiler la page
-    svg.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+    svg.addEventListener('touchmove', e => { if (drag || trace || gomme || mode === 'draw' || mode === 'erase') e.preventDefault(); }, { passive: false });
     $('#soiec-fs').innerHTML = FS_ON;
     window.addEventListener('pagehide', saveNow);
   }
