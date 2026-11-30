@@ -2633,3 +2633,94 @@ body.partage-on { padding-bottom: 64px; }
 .aud-non { margin: 10px 0; }
 .aud-non summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .aud-non-l { font-weight: 400; margin: 4px 0; }
+
+/* ---------- Aide à la décision › SOIEC (soiec.js) ---------- */
+#tab-aide-soiec { --sv: #2e9d4f; --so: #f2b705; --sr: #d62b2b; }
+.soiec-tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; margin: 12px 0 4px; padding: 6px 0; background: var(--bg); }
+.soiec-tabs button { flex: 1; min-height: 42px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--muted); font-weight: 700; font-size: .88rem; }
+.soiec-tabs button[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.soiec-p textarea, .soiec-sel input {
+  display: block; width: 100%; margin-top: 6px; padding: 10px 12px; font: inherit; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; resize: vertical;
+}
+.soiec-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.soiec-cos { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 4px; font-weight: 600; font-size: .9rem; }
+.soiec-bloc { display: flex; gap: 10px; margin-top: 14px; padding: 4px 0 2px; border-top: 1px solid var(--line); }
+.soiec-l { flex: none; width: 42px; display: flex; align-items: center; justify-content: center; border-radius: 9px; margin-top: 12px; align-self: stretch;
+  background: #5b6675; color: #fff; font-size: 1.6rem; font-weight: 800; }
+.soiec-secu .soiec-l { background: var(--danger); }
+.soiec-c { flex: 1; min-width: 0; }
+.soiec-e { display: grid; gap: 8px; margin-top: 6px; }
+@media (min-width: 700px) { .soiec-e { grid-template-columns: 1fr 1fr; } }
+.soiec-m { position: relative; padding: 8px 8px 8px 34px; border: 1px dashed var(--line); border-radius: 9px; }
+.soiec-m input { margin-top: 0; padding: 9px 10px; }
+.soiec-n { position: absolute; left: 7px; top: 9px; width: 22px; height: 22px; border-radius: 50%; border: 1.5px dashed var(--muted); display: grid; place-items: center; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.soiec-note { margin: 12px 0; padding: 10px 12px; border-radius: 9px; background: color-mix(in srgb, var(--so) 22%, var(--card)); font-size: .88rem; }
+.soiec-h { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin: 20px 0 6px; }
+.soiec-crit { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.soiec-crit-l { font-size: .88rem; font-weight: 600; margin-bottom: 6px; }
+.soiec-crit-v { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.soiec-crit-v button, .soiec-niv button {
+  min-height: 40px; padding: 4px 6px; border-radius: 8px; font-size: .78rem; font-weight: 700; line-height: 1.15;
+  border: 2px solid transparent; color: var(--ink);
+}
+.soiec-crit-v .c-v, .soiec-niv .c-v { background: color-mix(in srgb, var(--sv) 18%, var(--card)); border-color: color-mix(in srgb, var(--sv) 45%, transparent); }
+.soiec-crit-v .c-o, .soiec-niv .c-o { background: color-mix(in srgb, var(--so) 20%, var(--card)); border-color: color-mix(in srgb, var(--so) 55%, transparent); }
+.soiec-crit-v .c-r, .soiec-niv .c-r { background: color-mix(in srgb, var(--sr) 15%, var(--card)); border-color: color-mix(in srgb, var(--sr) 45%, transparent); }
+.soiec-crit-v button[aria-pressed="true"].c-v, .soiec-niv button[aria-pressed="true"].c-v { background: var(--sv); color: #fff; }
+.soiec-crit-v button[aria-pressed="true"].c-o, .soiec-niv button[aria-pressed="true"].c-o { background: var(--so); color: #111; }
+.soiec-crit-v button[aria-pressed="true"].c-r, .soiec-niv button[aria-pressed="true"].c-r { background: var(--sr); color: #fff; }
+.soiec-vide { border-radius: 8px; background: repeating-linear-gradient(45deg, transparent 0 6px, var(--line) 6px 7px); opacity: .6; }
+.soiec-puce { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--line); vertical-align: -2px; }
+.soiec-puce.c-v { background: var(--sv); border-color: var(--sv); }
+.soiec-puce.c-o { background: var(--so); border-color: var(--so); }
+.soiec-puce.c-r { background: var(--sr); border-color: var(--sr); }
+.soiec-niveau { margin-top: 18px; padding: 4px 12px 12px; border: 2px solid var(--so); border-radius: 12px; }
+.soiec-niv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 10px; }
+.soiec-niv button { min-height: 48px; font-size: .95rem; }
+.soiec-niv button.propose { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 45%, transparent); }
+.soiec-reevals { list-style: none; margin: 8px 0 0; padding: 0; font-size: .88rem; }
+.soiec-reevals li { display: flex; align-items: center; gap: 6px; }
+.soiec-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--primary); font-weight: 700; font-size: .85rem; text-decoration: none;
+}
+.soiec-btn:disabled { opacity: .5; cursor: default; }
+.soiec-btn.danger { color: var(--danger); }
+.soiec-btn[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+.soiec-mat-add { display: flex; gap: 8px; margin-top: 12px; }
+.soiec-mat-add input { margin: 0; flex: 1; }
+.soiec-mat { list-style: none; margin: 10px 0 0; padding: 0; }
+.soiec-mat li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); }
+label.soiec-chk { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 0; font-weight: 500; flex: 1; }
+label.soiec-chk input { width: 22px; height: 22px; margin: 0; flex: none; }
+.soiec-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.soiec-tools .seg button { min-width: 0; font-size: .8rem; }
+.soiec-canvas-wrap { margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+#soiec-svg { display: block; width: 100%; height: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+#soiec-svg .glyph { fill: none; stroke: #132238; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#soiec-svg .glyph .g-f { fill: #132238; }
+#soiec-svg .glyph .g-t { fill: #132238; stroke: none; font: 700 11px Arial, sans-serif; text-anchor: middle; }
+#soiec-svg .g-lab { fill: #132238; font: 600 11px Arial, sans-serif; text-anchor: middle; pointer-events: none; }
+#soiec-svg .g-lab.big { font-weight: 700; pointer-events: auto; }
+#soiec-svg [data-n] { cursor: grab; }
+#soiec-svg .halo { fill: transparent; stroke: none; }
+#soiec-svg .halo.on { fill: rgba(29, 79, 145, .12); stroke: #1d4f91; stroke-width: 1.5; stroke-dasharray: 4 3; }
+#soiec-svg .lk { stroke: #132238; stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+#soiec-svg .lk-tendue { stroke-width: 4.5; }
+#soiec-svg .lk-pointille { stroke-dasharray: 7 6; }
+#soiec-svg .lk.on { stroke: #1d4f91; }
+#soiec-svg .hit { stroke: transparent; stroke-width: 18; cursor: pointer; }
+.soiec-sel { margin-top: 8px; padding: 10px; border: 1px solid var(--primary); border-radius: 10px; background: var(--primary-soft); }
+.soiec-sel input { margin: 6px 0; }
+.soiec-sel-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.soiec-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin-top: 10px; }
+.soiec-palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #132238; }
+.soiec-palette svg { width: 44px; height: 40px; }
+.soiec-palette .glyph { fill: none; stroke: #132238; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.soiec-palette .glyph .g-f { fill: #132238; }
+.soiec-palette .glyph .g-t { fill: #132238; stroke: none; font: 700 11px Arial, sans-serif; text-anchor: middle; }
+.soiec-palette span { font-size: .68rem; line-height: 1.1; text-align: center; }
+.soiec-actions { margin-top: 22px; padding-top: 6px; border-top: 1px solid var(--line); }
+.soiec-done { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.soiec-done li { padding: 6px 0; border-bottom: 1px solid var(--line); }

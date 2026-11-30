@@ -565,6 +565,7 @@
     if (name === 'annuaire' && window.SMPM_ANNUAIRE) window.SMPM_ANNUAIRE.open();
     if (name === 'poi' && window.SMPM_POI) window.SMPM_POI.open();
     if (name === 'inventaire' && window.SMPM_INV) window.SMPM_INV.open();
+    if (name === 'aide-soiec' && window.SMPM_SOIEC) window.SMPM_SOIEC.open();
     if (ORGA_PAGES.includes(name) && window.SMPM_ORGA) window.SMPM_ORGA.open(name.slice(5), orgaId);
     if (name === 'livret' && window.SMPM_CSH) window.SMPM_CSH.home(state.year);
     if (name.startsWith('cs-heures')) setCshGroup(true);
@@ -1776,6 +1777,7 @@
     // Libellé d'un échec réseau : « Hors ligne » seulement sans réseau, sinon le serveur est en cause
     netLabel: () => (!navigator.onLine || !$('#offline-banner').hidden) ? 'Hors ligne' : 'Serveur occupé',
     livret: () => state.livret,
+    me: () => (state.data && state.data.me) || null,
     goto: name => gotoPage(name),
     home: () => (isIntervention() ? 'accueil' : 'livret'),
     flash,
@@ -1826,6 +1828,7 @@
       if (window.SMPM_THEMES) await window.SMPM_THEMES.flush();
       if (window.SMPM_POI) await window.SMPM_POI.flush();
       if (window.SMPM_INV) await window.SMPM_INV.flush();
+      if (window.SMPM_SOIEC) await window.SMPM_SOIEC.flush();
       await loadLivret();
       if (window.SMPM_POI) await window.SMPM_POI.refresh();
       if (window.SMPM_INV && state.page === 'inventaire') await window.SMPM_INV.refresh();
