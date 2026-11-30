@@ -118,9 +118,9 @@
     box.replaceChildren();
     if (S.url) URL.revokeObjectURL(S.url);
     S.url = URL.createObjectURL(blob);
-    const a = el('a', 'primary arc-dl', 'Télécharger ' + nom + ' (' + octetsTxt(blob.size) + ')');
+    const a = el('a', 'primary arc-dl', 'Télécharger l’archive (' + octetsTxt(blob.size) + ')');
     a.href = S.url; a.download = nom;
-    box.append(el('p', '', nb + ' fichier' + (nb > 1 ? 's' : '') + ' dans l’archive.'), a);
+    box.append(el('p', '', nb + ' fichier' + (nb > 1 ? 's' : '') + ' dans l’archive'), el('p', 'muted small arc-nom', nom), a);
     const fichier = typeof File === 'function' ? new File([blob], nom, { type: 'application/zip' }) : null;
     if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
       const b = el('button', 'link', 'Partager ou enregistrer dans Fichiers');

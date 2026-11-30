@@ -2780,19 +2780,35 @@ body.soiec-fs-on { overflow: hidden; }
 .soiec-done { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
 .soiec-done li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 /* Administration › Archivage (archivage.js) */
-.arc-titre { font-weight: 600; margin: 14px 0 6px; }
-.arc-cats { display: grid; gap: 6px; margin-bottom: 14px; }
-.arc-cat { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
-.arc-cat input { margin-top: 3px; flex: none; }
-.arc-cat span { display: flex; flex-direction: column; gap: 2px; }
-.arc-prog { margin: 14px 0 6px; }
+#tab-admin-archivage select { min-height: 48px; }
+.arc-titre { font-size: .9rem; font-weight: 600; margin: 18px 0 8px; }
+.arc-cats { display: grid; gap: 8px; margin: 0 0 4px; }
+@media (min-width: 700px) { .arc-cats { grid-template-columns: 1fr 1fr; } }
+label.arc-cat { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 12px; font-weight: 400;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
+label.arc-cat:has(input:checked) { border-color: color-mix(in srgb, var(--primary) 55%, var(--line)); }
+label.arc-cat input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; padding: 0; accent-color: var(--primary); }
+.arc-cat span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.arc-cat strong { font-size: .95rem; color: var(--ink); }
+.arc-cat small { font-size: .8rem; line-height: 1.35; }
+.arc-cat input:disabled ~ span { opacity: .6; }
+#arc-stop { display: block; margin: 8px auto 0; }
+#arc-stop[hidden] { display: none; }
+.arc-prog { margin: 16px 0 6px; }
 .arc-piste { height: 10px; border-radius: 6px; background: var(--primary-soft); overflow: hidden; }
 .arc-bar { height: 100%; width: 0; background: var(--primary); transition: width .3s ease; }
-.arc-ligne { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.arc-res { margin: 12px 0; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
-.arc-dl { display: inline-block; text-decoration: none; padding: 10px 14px; border-radius: 10px; margin: 4px 0 8px; }
-.arc-infos { margin-top: 8px; }
-.arc-infos ul { margin: 6px 0 0; padding-left: 18px; word-break: break-word; }
+.arc-ligne { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 6px; }
+#arc-pct { flex: none; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+#arc-retry .primary { width: auto; margin: 0; padding: 10px 18px; }
+#arc-retry .link { padding: 10px 8px; }
+.arc-res { margin: 14px 0; padding: 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.arc-res > p { margin: 0 0 2px; font-weight: 600; }
+.arc-res > p.arc-nom { font-weight: 400; overflow-wrap: anywhere; }
+a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+.arc-res .link { display: block; margin: 0 auto; }
+.arc-infos { margin-top: 10px; font-size: .9rem; }
+.arc-infos summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+.arc-infos ul { margin: 4px 0 0; padding-left: 18px; overflow-wrap: anywhere; }
 /* Gardes postées NEIGE (neige.js) */
 .ng-hero {
   display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; padding: 14px;
