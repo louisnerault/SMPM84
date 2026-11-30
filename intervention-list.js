@@ -119,7 +119,8 @@
       el('div', { class: 'fmpa-body' },
         el('p', { class: 'fmpa-lieu', text: f.commune || 'Commune non renseignée' }),
         el('p', { class: 'fmpa-meta', text: [scope !== 'mine' && f.cu ? `CU ${f.cu}` : '', f.debut ? `Début ${f.debut}` : '', f.departement].filter(Boolean).join(' · ') }),
-        status(f.droits || {})));
+        status(f.droits || {})),
+      ...(f.garde ? [gardeIco()] : []));
     if (gerer) appuiLong(btn, () => supprimer(f));
     return el('li', null, btn);
   }
@@ -159,6 +160,13 @@
       setState(err instanceof app().NetworkError ? app().netLabel() + ' : suppression impossible pour l’instant.'
         : err.message === 'Action inconnue' ? 'La suppression n’est pas encore activée sur le serveur (redéploiement du back-end à faire).' : err.message, true);
     }
+  }
+
+  // Intervention faite pendant une garde postée NEIGE : maison surmontée d'un flocon (neige.js)
+  function gardeIco() {
+    const s = el('span', { class: 'itv-garde', title: 'Intervention pendant une garde postée NEIGE', 'aria-label': 'Garde postée NEIGE' });
+    s.innerHTML = window.SMPM_NEIGE ? window.SMPM_NEIGE.MAISON : '';
+    return s;
   }
 
   function status(d) {
