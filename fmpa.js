@@ -89,7 +89,7 @@
       renderPending();
       flush();
       if (S.done) { showDone(); return; }
-      if (S.def) applyPrefill();
+      if (S.def) { autoPrefill(); applyPrefill(); }
       if (!S.loaded && !S.loading) load();
       else render();
     }
@@ -215,6 +215,7 @@
         return;
       }
       if (changed) restoreDeclaration();
+      autoPrefill();
       applyPrefill();
       render();
     }
@@ -222,6 +223,13 @@
     // Préremplissage demandé par une autre rubrique (ex. garde postée NEIGE : personnels de la garde cochés,
     // date de la garde). N'efface rien : complète seulement les cases vides de la déclaration en cours.
     function prefill(p) { S.prefill = p || null; }
+    // Préremplissage automatique (ex. garde postée NEIGE ouverte) : une seule fois par déclaration (submission id)
+    function autoPrefill() {
+      if (!C.autoPrefill || S.mode !== 'declare' || S.prefill || !S.sid || S.autoSid === S.sid) return;
+      S.autoSid = S.sid;
+      const p = C.autoPrefill();
+      if (p) S.prefill = p;
+    }
     function applyPrefill() {
       const p = S.prefill;
       if (!p || !S.def || S.mode !== 'declare') return;
@@ -229,6 +237,11 @@
       const cle = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z ]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
       const voulus = new Set((p.presents || []).map(cle));
       items().forEach(it => {
+        if (p.cu && C.imp3List && isImp3Item(it) && it.choices) {
+          const k = cle(p.cu), nom = cle(String(p.cu).split(' ')[0]);
+          const c = it.choices.find(x => cle(x.v) === k) || it.choices.find(x => cle(x.v) === nom || cle(x.v).split(' ').includes(nom));
+          if (c) S.answers[it.id] = c.v;
+        }
         if (p.date && it.type === 'date' && /date/i.test(it.title) && (!S.answers[it.id] || S.answers[it.id] === today())) S.answers[it.id] = p.date;
         // choix proposé par défaut (ex. « ITV milieu enneigé ») : liste, bouton radio ou case à cocher encore vide
         if (p.choix && it.choices && ['list', 'radio', 'checkbox'].includes(it.type)) {
@@ -1786,6 +1799,8 @@
 
   window.SMPM_ITV = createDeclarer({
     p: 'itv', page: 'interv-new', navDot: '#nav-interv .pending-dot', gps: true,
+    // garde postée NEIGE ouverte : chef de poste en CU, équipiers en TT, ITV milieu enneigé (neige.js)
+    autoPrefill: () => (window.SMPM_NEIGE && window.SMPM_NEIGE.prefillItv ? window.SMPM_NEIGE.prefillItv() : null),
     imp3List: true, imp3Re: /chef d.?unit|imp\s*3/i,   // liste « Chef d'unité » = IMP3 actifs du personnel
     keys: { form: 'smpm_itv_form', draft: 'smpm_itv_draft', outbox: 'smpm_itv_outbox' },
     api: { form: 'itv_form', submit: 'itv_submit', get: 'itv_get', update: 'itv_update' },
@@ -1793,7 +1808,7 @@
       key: 'intervention', loading: 'Chargement de l’intervention…', confirm: 'Enregistrer les modifications de cette intervention ?',
       offline: 'Réseau indisponible : impossible d’ouvrir cette intervention hors ligne.',
       notActive: 'La consultation des interventions n’est pas encore activée sur le serveur.',
-      back: origin => (window.SMPM_ITV_LIST ? window.SMPM_ITV_LIST.label(origin) : 'Mes interventions'),
+      back: origin => (origin === 'neige-interv' ? 'Gardes postées NEIGE' : window.SMPM_ITV_LIST ? window.SMPM_ITV_LIST.label(origin) : 'Mes interventions'),
       title: (m, fd) => (m.date ? `Intervention du ${fd(m.date)}` : 'Intervention'),
       bits: (m, fdt) => [m.commune, m.debut ? `début ${m.debut}` : '', m.horodateur ? `envoyée le ${fdt(m.horodateur)}` : ''],
       droits: (d, m, fdt) => (d.modifier
@@ -1809,6 +1824,8 @@
       } else {
         a.flash({ kind: 'error', text: `Intervention non envoyée : ${String((entry && entry.error) || 'refusée par le serveur').replace(/[.!]?\s*$/, '.')} Vous pouvez la reprendre depuis`, link: { label: 'Mes interventions', page: 'interv-mes' } });
       }
+      // pendant une garde postée NEIGE : retour aux interventions de la garde
+      if (status === 'sent' && window.SMPM_NEIGE && window.SMPM_NEIGE.gardeOuverte()) { a.goto('neige-interv'); return; }
       a.goto(a.home());
     },
     onSent: () => { if (window.SMPM_ITV_LIST) window.SMPM_ITV_LIST.invalidate(); },

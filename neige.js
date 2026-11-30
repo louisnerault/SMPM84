@@ -31,6 +31,8 @@
 
   // Flocon (six branches) : icône de la rubrique, aussi dans le menu (index.html)
   const FLOCON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M3.34 17L20.66 7"/><path d="M9.5 3.6L12 5.6l2.5-2M9.5 20.4l2.5-2 2.5 2M4.1 9.6l3.1-.5-1.1-3M19.9 14.4l-3.1.5 1.1 3M4.1 14.4l3.1.5-1.1 3M19.9 9.6l-3.1-.5 1.1-3"/></svg>';
+  // Maison surmontée d'un flocon : intervention faite pendant une garde postée (aussi dans intervention-list.js)
+  const MAISON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5L12 6.5l8.5 7"/><path d="M6 11.5V21h12v-9.5"/><path d="M10 21v-5h4v5"/><path d="M12 1v4.4M10.1 2.1l3.8 2.2M13.9 2.1l-3.8 2.2"/></svg>';
   const ETAPES = [
     { id: 'ouverture', page: 'neige-ouverture', nom: 'Ouverture' },
     { id: 'inventaire', page: 'neige-inventaire', nom: 'Inventaire' },
@@ -105,6 +107,49 @@
     document.querySelectorAll('[data-neige-todo]').forEach(b => { b.hidden = !p || etatEtape(p, b.dataset.neigeTodo) !== 'todo'; });
     const sup = !!(data && data.superviseur);
     document.querySelectorAll('[data-neige-sup]').forEach(b => { b.hidden = !sup; });
+    memoriser(p);
+    rappelFermeture();
+  }
+
+  // Garde ouverte gardée sur l'appareil : sert au préremplissage des interventions (aussi hors ligne, mode intervention)
+  const KEY_GARDE = 'smpm_neige_garde';
+  function memoriser(p) {
+    try {
+      if (p) localStorage.setItem(KEY_GARDE, JSON.stringify({ id: p.id, date: p.date, chef: p.chef, presents: (p.presents || []).map(x => x.label) }));
+      else if (data) localStorage.removeItem(KEY_GARDE);
+    } catch (e) { /* stockage indisponible */ }
+  }
+  function gardeMemo() { try { return JSON.parse(localStorage.getItem(KEY_GARDE) || 'null'); } catch (e) { return null; } }
+
+  /** Préremplissage d'une nouvelle intervention pendant une garde (fmpa.js, SMPM_ITV) : null sans garde ouverte. */
+  function prefillItv() {
+    const g = gardeMemo();
+    if (!g) return null;
+    return { date: g.date, cu: g.chef, presents: (g.presents || []).filter(x => x !== g.chef), choix: /milieu\s+enneig/i };
+  }
+
+  // Rappel flottant en haut de l'écran à partir de 18h tant que la garde du chef de poste n'est pas fermée
+  let rappelTimer = null;
+  function rappelFermeture() {
+    let b = document.getElementById('neige-rappel');
+    const p = maGarde();
+    const h = new Date().getHours();
+    const voir = !!p && (h >= 18 || p.date < todayIso());
+    if (!voir) { if (b) b.hidden = true; }
+    else {
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'neige-rappel';
+        b.className = 'ng-rappel';
+        b.setAttribute('role', 'alert');
+        b.innerHTML = `<span class="ng-rappel-ico">${FLOCON}</span><span><strong>Garde postée NEIGE non fermée</strong><span>Pensez à fermer votre garde.</span></span><button type="button">Fermer la garde</button>`;
+        b.querySelector('button').addEventListener('click', () => app().goto('neige-fermeture'));
+        document.body.appendChild(b);
+      }
+      b.hidden = false;
+    }
+    clearTimeout(rappelTimer);
+    if (p) rappelTimer = setTimeout(rappelFermeture, 60e3);
   }
 
   // ---------- éléments communs ----------
@@ -208,15 +253,26 @@
   }
 
   function vueInterv(p) {
+    const itvs = p.itvs || [];
+    if (itvs.length) {
+      return `<div class="ng-card">
+        <h2 class="section-title">Interventions de la garde <span class="grid-badge">${itvs.length}</span></h2>
+        <ul class="ng-hist">${itvs.map(x => `<li><button type="button" class="ng-hist-item ng-itv-item" data-itv="${esc(x.id)}">
+          <span class="ng-itv-ico">${MAISON}</span>
+          <div class="ng-hist-l"><strong>${esc(x.commune || 'Commune non renseignée')}</strong><span>${x.debut ? 'Début ' + esc(hm(x.debut)) : esc(dCourt(x.date))}</span></div>
+          <span class="chip chip-edit">Ouvrir</span></button></li>`).join('')}</ul>
+        <button type="button" class="primary" data-go="interv-new">＋ Ajouter une intervention</button>
+        <p class="muted small">Toute intervention saisie pendant la garde (menu Interventions ou mode intervention) y est rattachée automatiquement.</p>
+      </div>`;
+    }
     const v = brouillon.interv || p.itv || '';
     return `<form class="ng-card" data-form="interv" data-id="${esc(p.id)}">
       <h2 class="section-title">Interventions pendant la garde</h2>
       <div class="seg ng-seg" role="group">
         <button type="button" data-seg="interv" data-v="aucune" aria-pressed="${v === 'aucune'}">Aucune</button>
         <button type="button" data-seg="interv" data-v="oui" aria-pressed="${v === 'oui'}">Oui, intervention(s)</button></div>
-      ${v === 'oui' ? `<p class="muted small">Enregistrez votre réponse, puis saisissez chaque intervention dans le formulaire habituel.</p>
-        ${p.itv === 'oui' ? '<button type="button" class="home-btn home-btn-alert ng-itv" data-go="interv-new">Saisir une intervention</button>' : ''}` : ''}
-      <button type="submit" class="primary"${busy || !v ? ' disabled' : ''}>Enregistrer${v === 'oui' && p.itv !== 'oui' ? ' et saisir l’intervention' : ' et continuer'}</button>
+      ${v === 'oui' ? '<p class="muted small">Le formulaire d’intervention s’ouvre prérempli : chef de poste en chef d’unité, équipiers de la garde cochés, ITV milieu enneigé.</p>' : ''}
+      <button type="submit" class="primary"${busy || !v ? ' disabled' : ''}>${v === 'oui' ? 'Saisir l’intervention' : 'Enregistrer et continuer'}</button>
     </form>`;
   }
 
@@ -224,7 +280,7 @@
     const lignes = [
       ['inventaire', 'Inventaire du lot neige', p.inv === 'fait' ? 'Réalisé' : p.inv ? 'Non réalisé (justifié)' : ''],
       ['manoeuvre', 'Manœuvre', p.man === 'fait' ? `${fmtH(p.manH)} · ${p.manTxt}` : p.man ? 'Non réalisée (justifiée)' : ''],
-      ['interv', 'Interventions', p.itv === 'oui' ? 'Intervention(s) déclarée(s)' : p.itv === 'aucune' ? 'Aucune' : ''],
+      ['interv', 'Interventions', (p.itvs || []).length ? `${p.itvs.length} intervention${p.itvs.length > 1 ? 's' : ''} saisie${p.itvs.length > 1 ? 's' : ''}` : p.itv === 'oui' ? 'Déclarées (formulaire non saisi)' : p.itv === 'aucune' ? 'Aucune' : ''],
     ];
     const manque = lignes.filter(l => !l[2]);
     return `<div class="ng-card">
@@ -289,7 +345,7 @@
           ${ligneDet('Présents', esc((p.presents || []).map(x => x.label).join(', ')))}
           ${ligneDet('Inventaire', p.inv === 'fait' ? 'Réalisé' + (p.invObs ? ' · ' + esc(p.invObs) : '') : p.inv ? 'Non réalisé · ' + esc(p.invJust) : val(false))}
           ${ligneDet('Manœuvre', p.man === 'fait' ? esc(fmtH(p.manH) + ' · ' + p.manTxt) : p.man ? 'Non réalisée · ' + esc(p.manJust) : val(false))}
-          ${ligneDet('Interventions', p.itv === 'oui' ? 'Oui' : p.itv === 'aucune' ? 'Aucune' : val(false))}
+          ${ligneDet('Interventions', (p.itvs || []).length ? p.itvs.map(x => esc((x.debut ? hm(x.debut) + ' · ' : '') + (x.commune || 'commune non renseignée'))).join('<br>') : p.itv === 'oui' ? 'Oui' : p.itv === 'aucune' ? 'Aucune' : val(false))}
         </dl>
         <div class="ng-det-act"><button type="button" class="pill ng-suppr" data-suppr="${esc(p.id)}" data-lib="${esc(dCourt(p.date) + ' (' + p.chef + ')')}"${busy ? ' disabled' : ''}>Supprimer cette garde</button></div>
         </details></li>`).join('') || '<li class="muted small">Aucune garde pour ce filtre.</li>'}</ul>`;
@@ -305,8 +361,8 @@
 
   // Formulaire d'intervention : personnels de la garde cochés et date de la garde (fmpa.js : SMPM_ITV.prefill)
   function versIntervention() {
-    const p = maGarde() || (data && data.postes[0]);
-    if (p && window.SMPM_ITV && window.SMPM_ITV.prefill) window.SMPM_ITV.prefill({ date: p.date, presents: (p.presents || []).map(x => x.label), choix: /milieu\s+enneig/i });
+    const pf = prefillItv();
+    if (pf && window.SMPM_ITV && window.SMPM_ITV.prefill) window.SMPM_ITV.prefill(pf);
     app().goto('interv-new');
   }
 
@@ -349,6 +405,8 @@
       if (r) { toutes = null; await load(); app().flash({ kind: 'ok', text: 'Garde supprimée.' }); app().goto('neige-toutes'); } else render();
       return;
     }
+    const iv = ev.target.closest('[data-itv]');
+    if (iv && window.SMPM_ITV) { app().goto('interv-fiche'); window.SMPM_ITV.openRecord(iv.dataset.itv, 'neige-interv'); return; }
     const ft = ev.target.closest('[data-ftout]');
     if (ft) { fTout.etat = ft.dataset.ftout; render(); return; }
     const go = ev.target.closest('[data-go]');
@@ -390,7 +448,7 @@
     load();
   }
   function refresh() { return load(); }
-  function reset() { data = null; toutes = null; badge(); }
+  function reset() { data = null; toutes = null; try { localStorage.removeItem(KEY_GARDE); } catch (e) {} badge(); }
 
   function init() {
     const box = root();
@@ -404,5 +462,5 @@
   document.addEventListener('DOMContentLoaded', init);
   if (document.readyState !== 'loading') init();
 
-  window.SMPM_NEIGE = { open, refresh, reset };
+  window.SMPM_NEIGE = { open, refresh, reset, prefillItv, gardeOuverte: () => !!gardeMemo(), MAISON };
 })();
