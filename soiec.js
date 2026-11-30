@@ -731,6 +731,58 @@
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
     });
   }
+  // Image PNG (base64) d'un petit SVG autonome : pictogrammes de la légende du PDF
+  function svgEnPng(inner, vb, w, h) {
+    return new Promise(resolve => {
+      const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w}" height="${h}"><style>${SVG_CSS}</style>${inner}</svg>`;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/png').split(',')[1] || '');
+        } catch (e) { resolve(''); }
+      };
+      img.onerror = () => resolve('');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+    });
+  }
+  // Légende du schéma pour le PDF : un pictogramme par symbole utilisé (avec ses légendes) et par type de trait
+  async function legendeSchema() {
+    const sch = d.schema, out = [];
+    const parSym = new Map();
+    sch.nodes.forEach(n => {
+      if (n.s === 'texte' || !SYMS[n.s]) return;
+      const e = parSym.get(n.s) || { n: 0, lab: new Set() };
+      e.n++;
+      if ((n.lab || '').trim()) e.lab.add(n.lab.trim());
+      parSym.set(n.s, e);
+    });
+    for (const sy of SYM) {
+      const e = parSym.get(sy[0]);
+      if (!e) continue;
+      const png = await svgEnPng(`<g class="glyph" style="color:${NOIR}">${sy[2]}</g>`, '-24 -22 48 44', 96, 88);
+      const detail = [e.n > 1 ? e.n + ' sur le schéma' : '', [...e.lab].join(', ')].filter(Boolean).join(' · ');
+      out.push({ nom: sy[1], detail, png });
+    }
+    for (const t of TRAITS) {
+      const nl = sch.links.filter(l => l.s === t[0]).length, nt = traits().filter(x => x.s === t[0]).length;
+      if (!nl && !nt) continue;
+      const png = await svgEnPng(`<g style="color:${NOIR}"><line class="lk lk-${t[0]}" x1="-21" y1="0" x2="21" y2="0"/></g>`, '-24 -22 48 44', 96, 88);
+      const detail = [nl ? nl + (nl > 1 ? ' liaisons' : ' liaison') : '', nt ? nt + (nt > 1 ? ' tracés à main levée' : ' tracé à main levée') : ''].filter(Boolean).join(' · ');
+      out.push({ nom: t[1], detail, png });
+    }
+    return out.slice(0, 60);
+  }
+  // Écusson de la spécialité pour l'en-tête du PDF (gardé hors ligne par le service worker)
+  async function ecussonB64() {
+    try {
+      const r = await fetch('assets/ecusson-132.png');
+      const b = await r.blob();
+      return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => res(''); fr.readAsDataURL(b); });
+    } catch (e) { return ''; }
+  }
   // Styles du dessin, repris dans l'image exportée (le CSS de la page n'y est pas)
   const SVG_CSS = `.glyph{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
     .glyph .g-f{fill:currentColor}.glyph .g-t{fill:currentColor;stroke:none;font:700 11px Arial,sans-serif;text-anchor:middle}
@@ -770,7 +822,10 @@
     const item = {
       sid: 'soiec-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
       titre: `${fmtDate(d.date)} ${d.heure} · ${d.lieu.trim()}`,
-      fiche: fiche(await schemaPng()),
+      fiche: await (async () => {
+        const [png, legende, ecusson] = await Promise.all([schemaPng(), legendeSchema(), ecussonB64()]);
+        return Object.assign(fiche(png), { legende, ecusson });
+      })(),
     };
     try {
       const r = await app().api('soiec_save', { token: app().token(), fiche: item.fiche, submission_id: item.sid });
