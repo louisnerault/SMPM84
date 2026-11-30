@@ -43,6 +43,7 @@
       mode: 'declare',      // 'declare' | 'edit' (FMPA modifiable) | 'view' (lecture seule)
       rec: null,            // FMPA ouverte : { id, version, droits, meta, origin }
       decl: null,           // déclaration en cours, mise de côté pendant la consultation d'une FMPA
+      pj: { soiec: [], photos: [] },   // pièces jointes facultatives (SOIEC récents, photos) — C.pj
     };
     const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
     const fmtDate = s => (/^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(0, 10).split('-').reverse().join('/') : (s || ''));
@@ -78,7 +79,7 @@
         S.rec = null;
         if (S.decl) { S.answers = S.decl.answers; S.sid = S.decl.sid; S.draftAt = S.decl.draftAt; S.decl = null; }
         else if (S.def) restoreDeclaration();
-        else { S.answers = {}; S.sid = ''; }
+        else { S.answers = {}; S.sid = ''; resetPj(); }
         setState('');
         byId('msg').textContent = '';
       }
@@ -272,6 +273,7 @@
       const draft = store.getJSON(KEY_DRAFT);
       if (draft && draft.sig === S.sig && draft.answers) {
         S.answers = draft.answers;
+        S.pj = { soiec: Array.isArray(draft.pjSoiec) ? draft.pjSoiec : [], photos: [] };
         S.sid = draft.sid || newSid();
         S.draftAt = draft.ts;
         // Chef d'unité laissé vide dans le brouillon : l'utilisateur est présélectionné
@@ -310,7 +312,7 @@
       if (S.mode !== 'declare') return;
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
-        store.set(KEY_DRAFT, JSON.stringify({ sig: S.sig, sid: S.sid, answers: S.answers, ts: Date.now() }));
+        store.set(KEY_DRAFT, JSON.stringify({ sig: S.sig, sid: S.sid, answers: S.answers, pjSoiec: S.pj.soiec, ts: Date.now() }));
       }, 250);
     }
     function clearDraft() {
@@ -318,6 +320,7 @@
       S.answers = {};
       S.sid = newSid();
       S.draftAt = null;
+      resetPj();
       defaults();
       render();
       window.scrollTo(0, 0);
@@ -330,6 +333,7 @@
       clearInvalid(it.id);
       updateCounter();
       updateNav();
+      if (isPjItem(it)) { const b = byId('pj'); if (b) b.hidden = !pjAffiche(); }
     }
 
     // ---------- sections visibles (navigation du formulaire) ----------
@@ -659,7 +663,12 @@
         const box = el('section', { class: 'fmpa-sec', 'data-sec': String(i), id: C.p + '-sec-' + i });
         if (sec.title) box.append(el('h2', { class: 'section-title', text: sec.title }));
         if (sec.help) box.append(el('p', { class: 'muted small', text: sec.help }));
-        sec.items.forEach(it => box.append(renderItem(it)));
+        sec.items.forEach(it => {
+          box.append(renderItem(it));
+          if (C.pj && S.mode === 'declare' && isPjItem(it)) box.append(pjBlock());
+        });
+        // intervention : bloc facultatif en fin de formulaire
+        if (C.pj && C.pj.end && S.mode === 'declare' && i === S.def.sections.length - 1) box.append(pjBlock());
         return box;
       });
       const nav = renderNav();
@@ -1328,6 +1337,77 @@
       });
     }
 
+    // ---------- pièce jointe facultative : SOIEC (Aide à la décision) ou photo ----------
+    // FMPA : proposé sous la question « SOIEC » quand la réponse est OUI ; intervention : en fin de formulaire.
+    // Les fiches proposées sont celles enregistrées depuis cet appareil (soiec.js, liste « envoyées »), 15 jours au plus.
+    const isPjItem = it => !!(C.pj && C.pj.after && (it.type === 'list' || it.type === 'radio') && C.pj.after.test(fold(it.title)));
+    const pjAffiche = () => {
+      if (!C.pj || S.mode !== 'declare') return false;
+      if (C.pj.end) return true;
+      const q = items().find(isPjItem);
+      return !!q && fold(S.answers[q.id]) === 'oui';
+    };
+    function resetPj() { S.pj = { soiec: [], photos: [] }; }
+    function soiecRecents() {
+      let l = [];
+      try { l = JSON.parse(localStorage.getItem('smpm_soiec_envoyees') || '[]'); } catch (e) {}
+      const lim = Date.now() - 15 * 86400e3;
+      return l.filter(x => x && x.id && new Date(x.at).getTime() > lim);
+    }
+    // Photo réduite (1400 px, JPEG) pour rester légère sur l'appareil et sur le réseau
+    function photoReduite(file) {
+      return new Promise((ok, ko) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          ok(c.toDataURL('image/jpeg', 0.75));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('Photo illisible')); };
+        img.src = url;
+      });
+    }
+    function pjBlock() {
+      const box = el('div', { class: 'fmpa-q fmpa-pj', id: C.p + '-pj', hidden: !pjAffiche() });
+      const MAX = 3;
+      const draw = () => {
+        const rec = soiecRecents();
+        const liste = rec.length
+          ? el('ul', { class: 'pj-list' }, ...rec.map(x => el('li', null,
+              el('label', null,
+                el('input', { type: 'checkbox', checked: S.pj.soiec.includes(x.id), onchange: e => {
+                  S.pj.soiec = S.pj.soiec.filter(i => i !== x.id).concat(e.target.checked ? [x.id] : []).slice(0, MAX);
+                  if (e.target.checked && S.pj.soiec.length >= MAX && !S.pj.soiec.includes(x.id)) e.target.checked = false;
+                  saveDraft();
+                } }),
+                ' ' + x.titre))))
+          : el('p', { class: 'muted small', text: 'Aucun SOIEC récent enregistré depuis cet appareil (Aide à la décision › SOIEC).' });
+        const vign = el('div', { class: 'pj-photos' }, ...S.pj.photos.map((d, i) => el('div', { class: 'pj-photo' },
+          el('img', { src: d, alt: 'Photo ' + (i + 1) }),
+          el('button', { type: 'button', class: 'pj-del', 'aria-label': 'Retirer la photo ' + (i + 1), text: '×', onclick: () => { S.pj.photos.splice(i, 1); draw(); } }))));
+        const msgBox = el('p', { class: 'muted small', role: 'status' });
+        const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async e => {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!f) return;
+          if (S.pj.photos.length >= MAX) { msgBox.textContent = `${MAX} photos au plus.`; return; }
+          try { S.pj.photos.push(await photoReduite(f)); draw(); } catch (err) { msgBox.textContent = 'Photo illisible : essayez une autre image.'; }
+        } });
+        box.replaceChildren(
+          el('p', { class: 'fmpa-label', text: 'Joindre un SOIEC (facultatif)' }),
+          el('p', { class: 'fmpa-help', text: 'Facultatif : vous pouvez ne rien joindre. Choisissez un SOIEC fait récemment dans Aide à la décision › SOIEC, ou ajoutez une photo de votre fiche.' }),
+          liste, vign,
+          el('button', { type: 'button', class: 'pj-add', text: '📷 Ajouter une photo', disabled: S.pj.photos.length >= MAX, onclick: () => file.click() }),
+          file, msgBox);
+      };
+      draw();
+      return box;
+    }
+
     // ---------- file d'attente des déclarations (hors ligne) ----------
     // Chaque déclaration est d'abord écrite sur l'appareil, puis envoyée dès que le réseau le permet.
     // L'identifiant d'envoi (sid) garantit côté serveur qu'une déclaration n'est jamais enregistrée deux fois.
@@ -1362,7 +1442,7 @@
       try {
         for (const e of todo) {
           try {
-            await app().api(C.api.submit, { token: app().token(), answers: e.answers, submission_id: e.sid });
+            await app().api(C.api.submit, { token: app().token(), answers: e.answers, submission_id: e.sid, pj: e.pj });
             removeEntry(e.sid);
             sent++;
           } catch (err) {
@@ -1566,6 +1646,7 @@
       // Déclaration : passe toujours par la file d'attente de l'appareil, puis envoi immédiat si possible
       if (!editing) {
         const entry = { sid: S.sid, answers, recap, total, owner: S.moi.nom || '', ts: Date.now(), status: 'pending', error: '' };
+        if (pjAffiche() && (S.pj.soiec.length || S.pj.photos.length)) entry.pj = { soiec: S.pj.soiec.slice(), photos: S.pj.photos.slice() };
         queue(entry);
         if (C.returnHome) return sendAndReturn(entry, offline);
         if (!offline) {
@@ -1636,6 +1717,7 @@
       S.sid = newSid();
       S.draftAt = null;
       S.mapOpen = false;
+      resetPj();
       const btn = byId('send');
       if (!offline) {
         S.sending = true;
@@ -1665,6 +1747,7 @@
       S.answers = {};
       S.sid = newSid();
       S.draftAt = null;
+      resetPj();
       showDone();
     }
 
@@ -1740,6 +1823,7 @@
 
   window.SMPM_FMPA = createDeclarer({
     p: 'fmpa', page: 'fmpa', navDot: '#nav-fmpa .pending-dot', risk: true, imp3List: true,
+    pj: { after: /soiec/ },          // SOIEC / photo facultatifs sous la question « SOIEC » si OUI
     keys: { form: 'smpm_fmpa_form', draft: 'smpm_fmpa_draft', outbox: 'smpm_fmpa_outbox' },
     api: { form: 'fmpa_form', submit: 'fmpa_submit', get: 'fmpa_get', update: 'fmpa_update' },
     rec: {
@@ -1802,6 +1886,7 @@
 
   window.SMPM_ITV = createDeclarer({
     p: 'itv', page: 'interv-new', navDot: '#nav-interv .pending-dot', gps: true,
+    pj: { end: true },               // SOIEC / photo facultatifs en fin de formulaire
     // garde postée NEIGE ouverte : chef de poste en CU, équipiers en TT, ITV milieu enneigé (neige.js)
     autoPrefill: () => (window.SMPM_NEIGE && window.SMPM_NEIGE.prefillItv ? window.SMPM_NEIGE.prefillItv() : null),
     imp3List: true, imp3Re: /chef d.?unit|imp\s*3/i,   // liste « Chef d'unité » = IMP3 actifs du personnel

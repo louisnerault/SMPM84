@@ -844,7 +844,7 @@
   }
   function fait(item, r) {
     const done = getJSON(KEY_DONE, []);
-    done.unshift({ titre: item.titre, nom: r.nom || '', at: new Date().toISOString() });
+    done.unshift({ titre: item.titre, nom: r.nom || '', id: r.id || '', at: new Date().toISOString() });
     setJSON(KEY_DONE, done.slice(0, 30));
   }
   function proposerPdf(r) {

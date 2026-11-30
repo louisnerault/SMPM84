@@ -3004,3 +3004,17 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 
 .ng-encours { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); color: #0c4a86; font-weight: 600; }
 .ng-spin { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid rgba(12,74,134,.25); border-top-color: #0c4a86; animation: spin .8s linear infinite; }
+
+/* Pièce jointe facultative (SOIEC / photo) des formulaires FMPA et intervention */
+.fmpa-pj { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; background: var(--card, transparent); }
+.fmpa-pj[hidden] { display: none; }
+.fmpa-pj .pj-list { list-style: none; margin: 8px 0; padding: 0; }
+.fmpa-pj .pj-list li { margin: 6px 0; }
+.fmpa-pj .pj-list label { display: flex; gap: 8px; align-items: flex-start; }
+.pj-photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.pj-photo { position: relative; width: 84px; height: 84px; }
+.pj-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.pj-del { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #d62b2b; color: #fff; font-size: 18px; line-height: 1; }
+.fmpa-pj .pj-list input[type=checkbox] { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; }
+.fmpa-pj .pj-add { width: auto; padding: 10px 14px; border: 1px solid var(--primary); background: var(--primary-soft); color: var(--primary); border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+.fmpa-pj .pj-add:disabled { opacity: .5; cursor: default; }

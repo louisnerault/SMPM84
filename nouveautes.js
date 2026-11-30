@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 251, titre: 'Joindre un SOIEC (facultatif)', texte: 'Dans une déclaration de FMPA (si le SOIEC est réalisé : OUI) comme dans une intervention, vous pouvez joindre un SOIEC fait récemment dans Aide à la décision, ou une photo de votre fiche. C’est facultatif.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 248, titre: 'Civière : bouton Calculer', texte: 'Renseignez les 10 critères puis touchez « Calculer » : le résultat et son détail s’affichent, et l’analyse est archivée en PDF automatiquement. Un résultat « Interdit » alerte le conseiller technique en urgence.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 246, titre: 'SOIEC : PDF plus soigné', texte: 'Le PDF de la fiche SOIEC est revu : en-tête avec l’écusson et le niveau de risque, ordre initial et analyse des risques mis en forme, et une légende des symboles et des traits utilisés sous le schéma.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 245, titre: 'Civière : analyse de risque', texte: 'Dans « Aide à la décision › Civière », renseignez les 10 critères (pente, hauteur, météo, effectif…) : le résultat global vert, orange, rouge ou interdit reprend le critère le plus grave. Cela reste une aide, la décision est la vôtre.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
