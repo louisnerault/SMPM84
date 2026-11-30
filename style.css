@@ -2925,3 +2925,18 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 @media (orientation: landscape) and (max-height: 600px) {
   .soiec-fs #soiec-coul-outil .soiec-coul { display: grid; grid-template-columns: repeat(3, 30px); gap: 5px; justify-content: center; width: 100%; }
 }
+/* SOIEC : boutons-icônes (Relier, crayon, gomme, retour arrière, rétablir) et anneau d'appui long */
+.soiec-ico { display: flex; gap: 4px; flex: none; }
+.soiec-ib {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 42px; padding: 0 9px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font-weight: 700; font-size: .85rem;
+}
+.soiec-ib[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.soiec-ib:disabled { opacity: .35; cursor: default; }
+#soiec-svg .anneau { fill: none; stroke: #1d4f91; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: soiecAnneau 800ms linear forwards; pointer-events: none; }
+@keyframes soiecAnneau { to { stroke-dashoffset: 0; } }
+@media (orientation: landscape) and (max-height: 600px) {
+  .soiec-fs .soiec-ico { flex-wrap: wrap; width: 100%; }
+  .soiec-fs .soiec-ib { flex: 1 1 44px; height: 38px; }
+  .soiec-fs .soiec-ib-txt { flex-basis: 100%; }
+}
