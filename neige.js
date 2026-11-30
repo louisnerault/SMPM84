@@ -113,7 +113,11 @@
 
   // Garde ouverte gardée sur l'appareil : sert au préremplissage des interventions (aussi hors ligne, mode intervention)
   const KEY_GARDE = 'smpm_neige_garde';
+  let memoId = '';
   function memoriser(p) {
+    // garde ouverte : formulaire d'intervention chargé à l'avance pour une saisie rapide pendant la garde
+    if (p && p.id !== memoId && window.SMPM_ITV && window.SMPM_ITV.prefetch) { try { window.SMPM_ITV.prefetch(); } catch (e) {} }
+    memoId = p ? p.id : '';
     try {
       if (p) localStorage.setItem(KEY_GARDE, JSON.stringify({ id: p.id, date: p.date, chef: p.chef, chefCle: (p.presents || []).filter(x => x.label === p.chef).map(x => x.cle)[0] || '', presents: (p.presents || []).map(x => ({ cle: x.cle, label: x.label })) }));
       else if (data) localStorage.removeItem(KEY_GARDE);
@@ -127,8 +131,8 @@
     if (!g) return null;
     // personnes en clé « NOM|PRÉNOM » : la grille de présence du formulaire ne contient que les NOMS
     const cleDe = x => (typeof x === 'string' ? x : x.cle || x.label);
-    const autres = (g.presents || []).filter(x => (typeof x === 'string' ? x : x.label) !== g.chef);
-    return { date: g.date, cu: g.chefCle || g.chef, presents: autres.map(cleDe), choix: /milieu\s+enneig/i };
+    // tous les présents en TT, chef de poste compris (il est aussi chef d'unité de l'intervention)
+    return { date: g.date, cu: g.chefCle || g.chef, presents: (g.presents || []).map(cleDe), choix: /milieu\s+enneig/i };
   }
 
   // Rappel flottant en haut de l'écran à partir de 18h tant que la garde du chef de poste n'est pas fermée
