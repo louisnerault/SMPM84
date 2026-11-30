@@ -160,6 +160,7 @@
         </div>
       </div>
       <button data-page="admin-audience" id="nav-audience" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-7M21 19H3"/></svg>Audience</button>
+      <button data-page="admin-archivage" id="nav-archivage" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg>Archivage</button>
       <button data-page="admin-maintenance" id="nav-maint" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Maintenance<span class="pending-dot maint-dot" title="Maintenance en cours" hidden></span></button>
       <button data-page="admin-bugs" id="nav-bugs" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>Signalements<span class="pending-dot bugs-dot" title="Signalements en attente" hidden></span></button>
     </div>
@@ -1088,6 +1089,26 @@
       <div class="aud-axe small muted"><span>0 h</span><span>12 h</span><span>23 h</span></div>
       <p id="aud-pied" class="muted small"></p>
     </div>
+    <!-- Administration › Archivage : CTD et administrateurs (archivage.js, Archivage.gs dans le dépôt privé) -->
+    <div id="tab-admin-archivage" hidden>
+      <h1>Archivage</h1>
+      <p class="muted small">Sauvegarde annuelle : téléchargez en un fichier ZIP tous les documents d’une année, rangés en dossiers par catégorie (FMPA, interventions, validations, livrets…). Les tableaux sont au format CSV, lisibles dans Excel. Gardez l’archive en lieu sûr : elle contient des données du personnel.</p>
+      <label>Année
+        <select id="arc-annee"></select>
+      </label>
+      <p class="arc-titre">Catégories</p>
+      <div id="arc-cats" class="arc-cats"></div>
+      <button type="button" class="primary" id="arc-go">Préparer l’archive</button>
+      <button type="button" class="link" id="arc-stop" hidden>Annuler</button>
+      <div id="arc-prog" class="arc-prog" hidden>
+        <div class="arc-piste"><div id="arc-bar" class="arc-bar"></div></div>
+        <div class="arc-ligne small"><span id="arc-lib" class="muted"></span><span id="arc-pct"></span></div>
+      </div>
+      <div id="arc-retry" class="load-retry" role="alert" hidden></div>
+      <p id="arc-state" class="muted small" role="status" aria-live="polite"></p>
+      <div id="arc-res" class="arc-res" hidden></div>
+      <p class="muted small">La préparation peut prendre plusieurs minutes selon le nombre de documents : gardez l’application ouverte jusqu’au téléchargement.</p>
+    </div>
     <!-- Administration › Maintenance : CTD et administrateurs (maintenance.js, Maintenance.gs dans le dépôt privé) -->
     <div id="tab-admin-maintenance" hidden>
       <h1>Maintenance</h1>
@@ -1267,6 +1288,7 @@
 <script src="rh-admin.js"></script>
 <script src="maintenance.js"></script>
 <script src="audience.js"></script>
+<script src="archivage.js"></script>
 <script src="dashboard.js"></script>
 <script src="nouveautes.js"></script>
 <script src="app.js"></script>

@@ -104,6 +104,7 @@
     if (name === 'admin-bugs') return isAdm(session);          // Administration › Signalements : administrateurs (Bugs.gs)
     if (name === 'admin-maintenance') return canEditAllFmpa(session);   // Administration › Maintenance : CTD et administrateurs (Maintenance.gs)
     if (name === 'admin-audience') return canEditAllFmpa(session);   // Administration › Audience : CTD et administrateurs (Audience.gs)
+    if (name === 'admin-archivage') return canEditAllFmpa(session);  // Administration › Archivage : CTD et administrateurs (Archivage.gs)
     if (CS_PAGES.includes(name)) return canAllFmpa(session);
     return true;
   }
@@ -537,6 +538,7 @@
     $('#tab-admin-rh').hidden = name !== 'admin-rh';
     $('#tab-admin-maintenance').hidden = name !== 'admin-maintenance';
     $('#tab-admin-audience').hidden = name !== 'admin-audience';
+    $('#tab-admin-archivage').hidden = name !== 'admin-archivage';
     $('#tab-admin-bugs').hidden = name !== 'admin-bugs';
     $('#tab-bug').hidden = name !== 'bug';
     $('#tab-accueil').hidden = name !== 'accueil';
@@ -575,6 +577,7 @@
     if (name === 'admin-rh' && window.SMPM_RH_ADMIN) window.SMPM_RH_ADMIN.open();
     if (name === 'admin-maintenance' && window.SMPM_MAINT) window.SMPM_MAINT.open();
     if (name === 'admin-audience' && window.SMPM_AUDIENCE) window.SMPM_AUDIENCE.open();
+    if (name === 'admin-archivage' && window.SMPM_ARCHIVAGE) window.SMPM_ARCHIVAGE.open();
     if (window.SMPM_AUDIENCE) window.SMPM_AUDIENCE.noter(name);     // mesure d'audience (audience.js) : rubrique ouverte
     if (name === 'admin-bugs' && window.SMPM_BUGS_ADMIN) window.SMPM_BUGS_ADMIN.open();
     if (name === 'admin-rh') setAdminGroup(true);
@@ -1545,6 +1548,7 @@
     $('#nav-sec-admin').hidden = !canEditAllFmpa(session);
     $('#nav-maint').hidden = !canEditAllFmpa(session);
     $('#nav-audience').hidden = !canEditAllFmpa(session);
+    $('#nav-archivage').hidden = !canEditAllFmpa(session);
     $('#nav-bugs').hidden = !isAdm(session);
     majBandeauMaint();
     $('#home-interv-new').hidden = !canIntervene(session);

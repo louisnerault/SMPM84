@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 227, titre: 'Archivage annuel', texte: 'Nouvelle rubrique Administration › Archivage : choisissez une année et téléchargez en un fichier ZIP tous ses documents, rangés par catégorie (FMPA, interventions, validation des thèmes, validation annuelle, livrets, neige, heures chefs de section).', pour: ['ctd', 'admin'] },
     { v: 226, titre: 'Fiche SOIEC', texte: 'Dans « Aide à la décision › SOIEC », remplissez votre ordre initial, l’analyse des risques, le matériel et le schéma tactique avec une palette de symboles reliés par des traits. La fiche se remplit hors ligne et s’archive en PDF.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 225, titre: 'Aide à la décision', texte: 'Une nouvelle rubrique « Aide à la décision » apparaît dans le menu, après Interventions, avec deux sous-rubriques : SOIEC et Civière (contenu à venir).', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 224, titre: 'Supprimer une intervention ou une FMPA', texte: 'Dans les listes « Toutes les interventions » et « Toutes les FMPA », un appui long sur une ligne permet de la supprimer définitivement, après confirmation.', pour: ['ctd', 'admin'] },
