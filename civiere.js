@@ -133,6 +133,16 @@
   }
 
   // Archivage automatique (et alerte du CTD côté serveur) ; file d'attente gardée sur l'appareil hors ligne
+  // Logos de l'en-tête du PDF (gardés hors ligne par le service worker), lus une fois par session
+  let logos = null;
+  const b64 = async url => {
+    try {
+      const b = await (await fetch(url)).blob();
+      return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => res(''); fr.readAsDataURL(b); });
+    } catch (e) { return ''; }
+  };
+  const lireLogos = async () => logos || (logos = { ecusson: await b64('assets/ecusson-132.png'), sdis: await b64('assets/sdis84-210.png') });
+
   let flushing = false;
   async function flush() {
     if (flushing || !app() || !app().token()) return;
@@ -143,7 +153,8 @@
       while (box.length) {
         const item = box[0];
         try {
-          const r = await app().api('civiere_save', { token: app().token(), analyse: item.analyse, submission_id: item.sid });
+          const analyse = Object.assign({}, item.analyse, await lireLogos());
+          const r = await app().api('civiere_save', { token: app().token(), analyse, submission_id: item.sid });
           box.shift(); setJSON(KEY_OUTBOX, box);
           marquer(item.sid, { etat: 'ok', alerte: !!r.alerte });
         } catch (e) {
