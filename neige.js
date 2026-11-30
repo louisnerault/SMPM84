@@ -32,7 +32,7 @@
   // Flocon (six branches) : icône de la rubrique, aussi dans le menu (index.html)
   const FLOCON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M3.34 17L20.66 7"/><path d="M9.5 3.6L12 5.6l2.5-2M9.5 20.4l2.5-2 2.5 2M4.1 9.6l3.1-.5-1.1-3M19.9 14.4l-3.1.5 1.1 3M4.1 14.4l3.1.5-1.1 3M19.9 9.6l-3.1-.5 1.1-3"/></svg>';
   // Maison surmontée d'un flocon : intervention faite pendant une garde postée (aussi dans intervention-list.js)
-  const MAISON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 13.5L12 6.5l8.5 7"/><path d="M6 11.5V21h12v-9.5"/><path d="M10 21v-5h4v5"/><path d="M12 1v4.4M10.1 2.1l3.8 2.2M13.9 2.1l-3.8 2.2"/></svg>';
+  const MAISON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12L12 3.8l9.5 8.2"/><path d="M5 10.4V21h14V10.4"/><g stroke-width="1.4"><path d="M12 12v7M8.97 13.75l6.06 3.5M15.03 13.75l-6.06 3.5"/></g></svg>';
   const ETAPES = [
     { id: 'ouverture', page: 'neige-ouverture', nom: 'Ouverture' },
     { id: 'inventaire', page: 'neige-inventaire', nom: 'Inventaire' },

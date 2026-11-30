@@ -115,9 +115,10 @@
       el('time', { class: 'fmpa-date', datetime: f.date },
         el('strong', { text: d ? String(d) : '–' }), el('span', { text: d ? `${MOIS[(m || 1) - 1]} ${String(y).slice(2)}` : '' })),
       el('div', { class: 'fmpa-body' },
-        el('p', { class: 'fmpa-lieu', text: f.commune || 'Commune non renseignée' }, ...(f.garde ? [gardeIco()] : [])),
+        el('p', { class: 'fmpa-lieu', text: f.commune || 'Commune non renseignée' }),
         el('p', { class: 'fmpa-meta', text: [scope !== 'mine' && f.cu ? `CU ${f.cu}` : '', f.debut ? `Début ${f.debut}` : '', f.departement].filter(Boolean).join(' · ') }),
-        status(f.droits || {})));
+        status(f.droits || {})),
+      ...(f.garde ? [gardeIco()] : []));
     return el('li', null, btn);
   }
 

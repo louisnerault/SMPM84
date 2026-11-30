@@ -2711,6 +2711,9 @@ body.partage-on { padding-bottom: 64px; }
 .ng-suppr { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .ng-itv-item { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .ng-itv-ico, .itv-garde { display: inline-grid; place-items: center; color: #1d6fb8; }
+.fmpal-item { position: relative; }
+.fmpal-item > .itv-garde { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; background: var(--primary-soft); }
+.fmpal-item > .itv-garde svg { width: 30px; height: 30px; }
 .ng-itv-ico { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--primary-soft); }
 .itv-garde { vertical-align: -4px; margin-left: 6px; }
 .ng-rappel {
@@ -2728,3 +2731,4 @@ body.partage-on { padding-bottom: 64px; }
 @media (prefers-reduced-motion: reduce) { .ng-rappel { animation: none; } }
 .ng-det > summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background .6s; }
 .ng-det > summary.ng-appui { background: color-mix(in srgb, var(--danger) 16%, var(--card)); }
+.fmpal-item:has(> .itv-garde) .fmpa-body { padding-right: 46px; }
