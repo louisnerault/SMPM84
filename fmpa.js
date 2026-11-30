@@ -171,6 +171,7 @@
       (S.def.sections || []).forEach(sec => sec.items.forEach(it => {
         if (it.choices) it.choices = it.choices.filter(c => !isInactiveName(c.v));
         if (C.imp3List && isImp3Item(it)) it.choices = imp3Choices(it.choices);
+        if (C.gps && isGpsItem(it)) it.required = true; // GPS obligatoire pour déclarer une intervention
       }));
       if (C.gps) gpsFirst();
       return changed;
