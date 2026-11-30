@@ -128,6 +128,13 @@
         <button data-page="interv-toutes" id="nav-interv-all" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Toutes les interventions</button>
       </div>
     </div>
+<div id="nav-aide" class="nav-group" hidden>
+      <button type="button" class="nav-group-btn" aria-expanded="false" aria-controls="nav-aide-sub"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Aide à la décision<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="nav-aide-sub" class="nav-sub" hidden>
+        <button data-page="aide-soiec"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>SOIEC</button>
+        <button data-page="aide-civiere"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14h18M5 14v3M19 14v3"/><rect x="4" y="10" width="16" height="4" rx="1"/><path d="M8 10V8h8v2"/></svg>Civière</button>
+      </div>
+    </div>
     </div>
     <div id="nav-sec-cs" class="nav-section" hidden>
       <p class="nav-sep">Chefs de section</p>
@@ -590,6 +597,16 @@
       </div>
       <ol id="itvl-list" class="fmpa-list fmpal-list"></ol>
       <p id="itvl-empty" class="muted center small" hidden></p>
+    </div>
+
+    <!-- Aide à la décision : chefs d'unité et au-dessus (contenu à venir) -->
+    <div id="tab-aide-soiec" hidden>
+      <h1>SOIEC</h1>
+      <p class="muted small">Cette rubrique sera bientôt disponible.</p>
+    </div>
+    <div id="tab-aide-civiere" hidden>
+      <h1>Civière</h1>
+      <p class="muted small">Cette rubrique sera bientôt disponible.</p>
     </div>
 
     <!-- Mon livret › Remplir mon livret : saisie des thèmes vus en FMPA (remplace le formulaire Google « thèmes FMPA ») -->

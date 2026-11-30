@@ -97,6 +97,7 @@
     if (name === 'orga-cu') return canEncadrer(state.data);
     if (name === 'interv-toutes') return canAllInterv(session);
     if (name.startsWith('interv-')) return canIntervene(session);
+    if (name.startsWith('aide-')) return canIntervene(session);     // Aide à la décision : chefs d'unité et au-dessus
     if (name === 'cs-heures-toutes') return canAllCsHeures(session);
     if (name === 'cs-gfor') return canCsGfor(session);
     if (name === 'admin-rh') return canEditAllFmpa(session);
@@ -548,11 +549,14 @@
     $('#tab-fmpa-valid').hidden = name !== 'fmpa-valid';
     $('#tab-interv-new').hidden = !(name === 'interv-new' || name === 'interv-fiche');
     $('#tab-interv-mes').hidden = !(name === 'interv-mes' || name === 'interv-toutes');
+    $('#tab-aide-soiec').hidden = name !== 'aide-soiec';
+    $('#tab-aide-civiere').hidden = name !== 'aide-civiere';
     updateHomeBtn();
     if (window.SMPM_NOTIFS) window.SMPM_NOTIFS.close();
     if (name.startsWith('fmpa')) setFmpaGroup(true);
     if (ORGA_PAGES.includes(name)) setOrgaGroup(true);
     if (name.startsWith('interv-')) setIntervGroup(true);
+    if (name.startsWith('aide-')) setAideGroup(true);
     if (name.startsWith('livret')) setLivretGroup(true);
     if (name === 'fiches' || name === 'notices' || name === 'gto') setDocGroup(true);
     window.scrollTo(0, 0);
@@ -603,6 +607,12 @@
   function setIntervGroup(open) {
     $('#nav-interv .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-interv-sub').hidden = !open;
+  }
+
+  // Sous-menu Aide à la décision (repliable) : SOIEC, Civière
+  function setAideGroup(open) {
+    $('#nav-aide .nav-group-btn').setAttribute('aria-expanded', String(open));
+    $('#nav-aide-sub').hidden = !open;
   }
 
   // Sous-menu Mon livret (repliable, ouvert par défaut)
@@ -1528,6 +1538,7 @@
     $('#nav-orga-cu').hidden = !canEncadrer(state.data);
     $('#nav-interv').hidden = !canIntervene(session);
     $('#nav-interv-all').hidden = !canAllInterv(session);
+    $('#nav-aide').hidden = !canIntervene(session);
     $('#nav-csh-all').hidden = !canAllCsHeures(session);
     $('#nav-csh-gfor').hidden = !canCsGfor(session);
     $('#nav-sec-admin').hidden = !canEditAllFmpa(session);
@@ -1641,6 +1652,9 @@
   });
   $('#nav-interv .nav-group-btn').addEventListener('click', e => {
     setIntervGroup(e.currentTarget.getAttribute('aria-expanded') !== 'true');
+  });
+  $('#nav-aide .nav-group-btn').addEventListener('click', e => {
+    setAideGroup(e.currentTarget.getAttribute('aria-expanded') !== 'true');
   });
   $('#nav-livret .nav-group-btn').addEventListener('click', e => {
     setLivretGroup(e.currentTarget.getAttribute('aria-expanded') !== 'true');
