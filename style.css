@@ -3038,18 +3038,30 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 .heli.on .rotor-disc { opacity: .13; transition-duration: .2s; }
 /* une pale vue de côté se raccourcit puis se rallonge en tournant */
 @keyframes heli-rotor { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.1); } }
-/* arrivée par la droite, nez légèrement baissé puis stabilisation */
-.heli.arrive { animation: heli-arrive 1.9s cubic-bezier(.12,.6,.25,1) both; }
-@keyframes heli-arrive {
-  from { transform: translate3d(var(--heli-fly, 100vw), -4%, 0) rotate(-7deg); }
-  70% { transform: translate3d(-1.5%, 1%, 0) rotate(-1.5deg); }
-  to { transform: none; }
-}
+/* arrivée en virage (animée par helico.js) : pivot sur le moyeu du rotor */
+.heli { transform-origin: 50% 20%; }
+/* treuil : posé par helico.js au point du treuil ; câble + sauveteur se balancent ensemble */
+.winch { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; opacity: 0; }
+.winch.out { opacity: 1; animation: winch-sway 3.2s ease-in-out infinite; }
+@keyframes winch-sway { 0%, 100% { transform: rotate(2.5deg); } 50% { transform: rotate(-2.5deg); } }
+.winch-cable { position: absolute; left: -.6px; top: 0; width: 1.2px; height: 0; background: #1c242e; transform-origin: 50% 0; transform: scaleY(0); }
+.winch-man { position: absolute; top: 0; left: 0; overflow: visible; }
+.wm-strap { stroke: #1c242e; stroke-width: 1.2; fill: none; }
+.wm-arm { stroke: #c81e1e; stroke-width: 3.4; stroke-linecap: round; fill: none; }
+.wm-leg { stroke: #1d2a3a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.wm-boot { stroke: #111; stroke-width: 2.6; stroke-linecap: round; }
+.wm-body { fill: #d62828; }
+.wm-belt { stroke: #1a1a1a; stroke-width: 2.2; }
+.wm-helmet { fill: #f4f4f4; stroke: #444; stroke-width: .7; }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-theme="light"])) .winch { filter: brightness(.7) saturate(.8); } :where(:root:not([data-theme="light"])) .winch-cable { background: #8592ad; } }
+:where(:root[data-theme="dark"]) .winch { filter: brightness(.7) saturate(.8); }
+:where(:root[data-theme="dark"]) .winch-cable { background: #8592ad; }
 /* en vol stationnaire pendant le chargement : léger balancement */
 .heli.on .heli-bob { animation: heli-hover 2.4s ease-in-out infinite; }
 @keyframes heli-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
 @media (prefers-reduced-motion: reduce) {
-  .heli.arrive, .heli.on .heli-bob, .rotor-blade { animation: none; }
+  .heli.on .heli-bob, .rotor-blade, .winch.out { animation: none; }
+  .winch { display: none; }
   .rotor-disc { display: none; }
 }
 
