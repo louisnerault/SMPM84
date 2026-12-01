@@ -3086,3 +3086,29 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 :where(:root[data-theme="dark"]) .nav-section.zone-blanc svg { color: #e6edf7; }
 :where(:root[data-theme="dark"]) .nav-section.zone-blanc .nav-sep { background: #fff; color: #143b6e; }
 :where(:root[data-theme="dark"]) .nav-section.zone-rouge { --zone: #e5495f; --zone-bg: #c0182f; }
+
+/* ---------- cordée de trois sauveteurs qui marche pendant le chargement (helico.js) ---------- */
+/* planche de 9 calques (400 × 315 px chacun, empilés) : par personnage corps, jambe avant, jambe arrière ;
+   les personnages ont été retirés de la photo et sont reposés ici exactement à leur place */
+.cordee { position: absolute; z-index: 1; left: 0; top: 0; width: 0; aspect-ratio: 400 / 315; pointer-events: none; visibility: hidden; --cordee: url(assets/cordee.webp); }
+.cordee.placed { visibility: visible; }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-theme="light"])) .cordee { --cordee: url(assets/cordee-nuit.webp); } }
+:where(:root[data-theme="dark"]) .cordee { --cordee: url(assets/cordee-nuit.webp); }
+.walker, .wl { position: absolute; inset: 0; }
+.wl { background: var(--cordee) no-repeat 0 0 / 100% 900%; transform-origin: var(--hip); }
+.walker { transform-origin: var(--hip); --dur: 1.15s; }
+.p1 { --hip: 18.75% 55.56%; --a: 4deg; --ph: 0s; }
+.p2 { --hip: 64.75% 56.19%; --a: 6deg; --ph: -.42s; }
+.p3 { --hip: 89.5% 54.29%; --a: 6deg; --ph: -.8s; }
+.p1 .wl-body { background-position-y: 0%; }     .p1 .wl-a { background-position-y: 12.5%; } .p1 .wl-b { background-position-y: 25%; }
+.p2 .wl-body { background-position-y: 37.5%; }  .p2 .wl-a { background-position-y: 50%; }   .p2 .wl-b { background-position-y: 62.5%; }
+.p3 .wl-body { background-position-y: 75%; }    .p3 .wl-a { background-position-y: 87.5%; } .p3 .wl-b { background-position-y: 100%; }
+/* pas : jambes en opposition autour de la hanche, corps qui monte au passage d'une jambe et se balance */
+.landscape.busy .walker { animation: walk-bob calc(var(--dur) / 2) ease-in-out var(--ph) infinite; }
+.landscape.busy .wl-a { animation: walk-leg var(--dur) ease-in-out var(--ph) infinite; }
+.landscape.busy .wl-b { animation: walk-leg var(--dur) ease-in-out calc(var(--ph) - var(--dur) / 2) infinite; }
+.landscape.busy .wl-body { animation: walk-sway var(--dur) ease-in-out var(--ph) infinite; }
+@keyframes walk-leg { 0%, 100% { transform: rotate(var(--a)); } 50% { transform: rotate(calc(var(--a) * -1)); } }
+@keyframes walk-bob { 0%, 100% { transform: translateY(.4%); } 50% { transform: translateY(-.9%); } }
+@keyframes walk-sway { 0%, 100% { transform: rotate(1deg); } 50% { transform: rotate(-1deg); } }
+@media (prefers-reduced-motion: reduce) { .landscape.busy .walker, .landscape.busy .wl { animation: none; } }

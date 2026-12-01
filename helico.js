@@ -7,6 +7,7 @@
  *      et revient se stabiliser à sa place avec un léger cabré ;
  *   2. un sauveteur héliporté descend au treuil, se balance au bout du câble pendant le chargement ;
  *   3. le chargement fini, il est remonté, puis le rotor s'arrête (pales figées comme sur la photo).
+ * Pendant tout le chargement, la cordée de trois sauveteurs marche dans la neige (classe busy sur le bandeau).
  * Piloté par la barre de progression (app.js : SMPM_PROGRESS) via window.SMPM_HELI.
  */
 (function () {
@@ -18,6 +19,7 @@
 
   // dimensions de la photo d'origine et position du sprite dans cette photo (px, image de 2000 px)
   const NAT_W = 2000, NAT_H = 649, X0 = 1240, Y0 = 40, W0 = 480;
+  const cordee = document.getElementById('cordee');
   const winch = heli.querySelector('.winch'), cable = heli.querySelector('.winch-cable'), man = heli.querySelector('.winch-man');
   let manW = 0, manH = 0, drop = 0, geo = null;
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,8 +33,15 @@
     const pos = (getComputedStyle(img).objectPosition || '50% 50%').split(' ');
     const frac = (v, free) => v.endsWith('%') ? parseFloat(v) / 100 : (free ? parseFloat(v) / free : 0.5);
     const px = frac(pos[0], iw - dw), py = frac(pos[1] || '50%', ih - dh);
-    const left = img.offsetLeft + (iw - dw) * px + X0 * s;
-    const top = img.offsetTop + (ih - dh) * py + Y0 * s;
+    const bx = img.offsetLeft + (iw - dw) * px, by = img.offsetTop + (ih - dh) * py;   // coin de la photo affichée
+    const left = bx + X0 * s;
+    const top = by + Y0 * s;
+    if (cordee) {                             // cordée : zone 400 × 315 px à (90, 290) dans la photo de 2000 px
+      cordee.style.left = (bx + 90 * s).toFixed(1) + 'px';
+      cordee.style.top = (by + 290 * s).toFixed(1) + 'px';
+      cordee.style.width = (400 * s).toFixed(1) + 'px';
+      cordee.classList.add('placed');
+    }
     heli.style.left = left.toFixed(1) + 'px';
     heli.style.top = top.toFixed(1) + 'px';
     heli.style.width = (W0 * s).toFixed(1) + 'px';
@@ -97,12 +106,13 @@
   }
 
   let last = 0, offT = null, loading = false, seq = null;
-  function stopRotor() { clearTimeout(offT); offT = setTimeout(() => heli.classList.remove('on'), 300); }
+  function stopRotor() { clearTimeout(offT); offT = setTimeout(() => { heli.classList.remove('on'); land.classList.remove('busy'); }, 300); }
   function start() {
     loading = true;
     clearTimeout(offT);
     if (reduce && reduce.matches) return;
     heli.classList.add('on');
+    land.classList.add('busy');                // la cordée marche
     const now = Date.now();
     if (!seq && now - last > 30000 && heli.animate) {
       last = now;
