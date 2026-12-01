@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 256, titre: 'Menu : un seul sous-menu ouvert', texte: 'Dans le menu, ouvrir une rubrique referme la précédente : le menu reste plus court et plus lisible.', pour: ['tous'] },
     { v: 255, titre: 'Menu en bleu, blanc, rouge', texte: 'Les parties du menu se distinguent par leur couleur : bleu pour ce qui est commun à tous, blanc pour les chefs d’unité, rouge pour les chefs de section, le conseiller technique et l’administration.', pour: ['tous'] },
     { v: 253, titre: 'SOIEC : mât de déport', texte: 'Un nouveau symbole « Mât de déport » est disponible dans la palette du schéma SOIEC.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 251, titre: 'Joindre un SOIEC (facultatif)', texte: 'Dans une déclaration de FMPA (si le SOIEC est réalisé : OUI) comme dans une intervention, vous pouvez joindre un SOIEC fait récemment dans Aide à la décision, ou une photo de votre fiche. C’est facultatif.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },

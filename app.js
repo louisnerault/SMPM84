@@ -620,56 +620,76 @@
     closeMenu();
   }
 
+  // Un seul sous-menu déroulé à la fois dans le menu latéral
+  function closeOtherGroups(id) {
+    $$('.drawer-nav .nav-group').forEach(g => {
+      if (g.id === id) return;
+      const b = g.querySelector('.nav-group-btn');
+      const sub = g.querySelector('.nav-sub');
+      if (b) b.setAttribute('aria-expanded', 'false');
+      if (sub) sub.hidden = true;
+    });
+  }
+
   // Sous-menu FMPA (repliable)
   function setFmpaGroup(open) {
     $('#nav-fmpa .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-fmpa-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-fmpa');
   }
 
   // Sous-menu Planning des FMPA (repliable) : CT · Organiser, CU · Encadrer, IMP 2 / IMP 1 · S'inscrire
   function setOrgaGroup(open) {
     $('#nav-orga .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-orga-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-orga');
   }
 
   // Sous-menu Intervention (repliable)
   function setIntervGroup(open) {
     $('#nav-interv .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-interv-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-interv');
   }
 
   // Sous-menu Aide à la décision (repliable) : SOIEC, Civière
   function setAideGroup(open) {
     $('#nav-aide .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-aide-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-aide');
   }
 
   // Sous-menu Mon livret (repliable, ouvert par défaut)
   function setNeigeGroup(open) {
     $('#nav-neige .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-neige-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-neige');
   }
   function setLivretGroup(open) {
     $('#nav-livret .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-livret-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-livret');
   }
 
   // Sous-menu Heures chefs de section (repliable) : Mes heures, Toutes les heures
   function setCshGroup(open) {
     $('#nav-csh .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-csh-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-csh');
   }
 
   // Sous-menu Administration (repliable) : RH — CTD et administrateurs
   function setAdminGroup(open) {
     $('#nav-admin .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-admin-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-admin');
   }
 
   // Sous-menu Documentation (repliable) : FTE, Notices et GTO/GDO/GNR
   function setDocGroup(open) {
     $('#nav-doc .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-doc-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-doc');
   }
 
   // Bandeau « hors ligne » : tant qu'il est affiché, on retente la connexion en arrière-plan.
