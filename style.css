@@ -3019,75 +3019,7 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 .fmpa-pj .pj-add { width: auto; padding: 10px 14px; border: 1px solid var(--primary); background: var(--primary-soft); color: var(--primary); border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
 .fmpa-pj .pj-add:disabled { opacity: .5; cursor: default; }
 
-/* ---------- hélicoptère animé du bandeau (helico.js) ---------- */
-/* sprite posé sur l'emplacement de l'hélicoptère de la photo ; rotor en SVG ; caché tant que non placé */
-.heli { position: absolute; z-index: 2; left: 0; top: 0; width: 0; pointer-events: none; visibility: hidden; }
-.heli.placed { visibility: visible; }
-.landscape .heli img {
-  display: block; width: 100%; height: auto; object-fit: fill;
-  -webkit-mask-image: none; mask-image: none; user-select: none; -webkit-user-drag: none;
-}
-.heli-bob { position: relative; }
-.heli-rotor { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; color: #16202c; }
-@media (prefers-color-scheme: dark) { :where(:root:not([data-theme="light"])) .heli-rotor { color: #46577d; } }
-:where(:root[data-theme="dark"]) .heli-rotor { color: #46577d; }
-.rotor-blade { fill: currentColor; animation: heli-rotor .14s linear infinite; animation-play-state: paused; }
-.rotor-blade.b2 { animation-delay: -.05s; }
-.rotor-disc { fill: currentColor; opacity: 0; transition: opacity .6s; }
-.heli.on .rotor-blade { animation-play-state: running; }
-.heli.on .rotor-disc { opacity: .13; transition-duration: .2s; }
-/* une pale vue de côté se raccourcit puis se rallonge en tournant */
-@keyframes heli-rotor { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.1); } }
-/* arrivée en virage (animée par helico.js) : pivot sur le moyeu du rotor */
-.heli { transform-origin: 50% 20%; }
-/* treuil : posé par helico.js au point du treuil ; câble + sauveteur se balancent ensemble */
-.winch { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; opacity: 0; }
-.winch.out { opacity: 1; animation: winch-sway 3.2s ease-in-out infinite; }
-@keyframes winch-sway { 0%, 100% { transform: rotate(2.5deg); } 50% { transform: rotate(-2.5deg); } }
-.winch-cable { position: absolute; left: -.6px; top: 0; width: 1.2px; height: 0; background: #1c242e; transform-origin: 50% 0; transform: scaleY(0); }
-.winch-man { position: absolute; top: 0; left: 0; overflow: visible; }
-.wm-strap { stroke: #1c242e; stroke-width: 1.2; fill: none; }
-.wm-arm { stroke: #c81e1e; stroke-width: 3.4; stroke-linecap: round; fill: none; }
-.wm-leg { stroke: #1d2a3a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-.wm-boot { stroke: #111; stroke-width: 2.6; stroke-linecap: round; }
-.wm-body { fill: #d62828; }
-.wm-belt { stroke: #1a1a1a; stroke-width: 2.2; }
-.wm-helmet { fill: #f4f4f4; stroke: #444; stroke-width: .7; }
-@media (prefers-color-scheme: dark) { :where(:root:not([data-theme="light"])) .winch { filter: brightness(.7) saturate(.8); } :where(:root:not([data-theme="light"])) .winch-cable { background: #8592ad; } }
-:where(:root[data-theme="dark"]) .winch { filter: brightness(.7) saturate(.8); }
-:where(:root[data-theme="dark"]) .winch-cable { background: #8592ad; }
-/* en vol stationnaire pendant le chargement : léger balancement */
-.heli.on .heli-bob { animation: heli-hover 2.4s ease-in-out infinite; }
-@keyframes heli-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
-@media (prefers-reduced-motion: reduce) {
-  .heli.on .heli-bob, .rotor-blade, .winch.out { animation: none; }
-  .winch { display: none; }
-  .rotor-disc { display: none; }
-}
-
-/* ---------- menu : zones bleu / blanc / rouge ---------- */
-.drawer-nav { --zone: var(--primary); --zone-txt: #fff; --zone-bg: var(--primary); }
-.nav-section.zone-blanc { --zone: #7f8ea6; --zone-txt: #143b6e; --zone-bg: #fff; }
-.nav-section.zone-rouge { --zone: var(--danger); --zone-txt: #fff; --zone-bg: var(--danger); }
-.drawer-nav:not(.drawer-nav-foot) .nav-sep {
-  display: block; margin: 10px 6px 4px; padding: 5px 12px; border-radius: 8px;
-  background: var(--zone-bg); color: var(--zone-txt); border: 1px solid var(--zone);
-}
-.nav-section { border-top: 0; padding-top: 0; margin-top: 8px; }
-.drawer-nav:not(.drawer-nav-foot) > button, .drawer-nav:not(.drawer-nav-foot) > .nav-group, .nav-section > button, .nav-section > .nav-group {
-  box-shadow: inset 4px 0 0 var(--zone); border-radius: 10px;
-}
-.nav-section.zone-blanc > button, .nav-section.zone-blanc > .nav-group { box-shadow: inset 4px 0 0 #fff, inset 5px 0 0 #aab7ca; }
-.drawer-nav:not(.drawer-nav-foot) svg { color: var(--zone); }
-.nav-section.zone-blanc svg { color: #5b6b85; }
-.nav-sub { border-left-color: var(--zone); }
-:where(:root[data-theme="dark"]) .nav-section.zone-blanc { --zone-txt: #fff; }
-:where(:root[data-theme="dark"]) .nav-section.zone-blanc > button, :where(:root[data-theme="dark"]) .nav-section.zone-blanc > .nav-group { box-shadow: inset 4px 0 0 #fff; }
-:where(:root[data-theme="dark"]) .nav-section.zone-blanc svg { color: #e6edf7; }
-:where(:root[data-theme="dark"]) .nav-section.zone-blanc .nav-sep { background: #fff; color: #143b6e; }
-:where(:root[data-theme="dark"]) .nav-section.zone-rouge { --zone: #e5495f; --zone-bg: #c0182f; }
-
-/* ---------- cordée de trois sauveteurs qui marche pendant le chargement (helico.js) ---------- */
+/* ---------- cordée de trois sauveteurs qui marche pendant le chargement (cordee.js) ---------- */
 /* planche de 9 calques (400 × 315 px chacun, empilés) : par personnage corps, jambe avant, jambe arrière ;
    les personnages ont été retirés de la photo et sont reposés ici exactement à leur place */
 .cordee { position: absolute; z-index: 1; left: 0; top: 0; width: 0; aspect-ratio: 400 / 315; pointer-events: none; visibility: hidden; --cordee: url(assets/cordee.webp); }
