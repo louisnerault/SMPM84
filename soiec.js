@@ -69,6 +69,7 @@
     ['treuil', 'Treuil', '<circle r="13"/><text class="g-t" y="5">T</text>'],
     ['depart', 'Départ', '<path d="M-13-13L11 11"/><path d="M11 0V11H0"/>'],
     ['tyro', 'Tyrolienne', '<path d="M-20-7L20 7"/><circle cy="5" r="5"/><path d="M0 10V18"/>'],
+    ['mat', 'Mât de déport', '<path d="M-3-9L-13 14M-3-9L7 14M-16 14H-10M4 14H10M-3-9H9"/><circle cx="13" cy="-9" r="4.5" class="g-f"/>'],
     ['slp', 'SLP', box('SLP')],
     ['oppo', 'Opposition', box('OPPO')],
     ['fc', 'Frein de charge', box('FC')],
