@@ -183,6 +183,7 @@
       clearTimeout(hideT);
       el.classList.remove('done'); el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
       set(0.08);
+      if (window.SMPM_HELI) window.SMPM_HELI.start();
       clearInterval(tick);
       tick = setInterval(() => set(value + (0.9 - value) * 0.08), 200);
     }
@@ -192,6 +193,7 @@
       if (active > 0) return;
       clearInterval(tick);
       set(1); el.classList.add('done');
+      if (window.SMPM_HELI) window.SMPM_HELI.end();
       hideT = setTimeout(() => { el.classList.remove('on', 'done'); el.setAttribute('aria-hidden', 'true'); set(0); }, 400);
     }
     return { start, end };
@@ -786,8 +788,8 @@
       store.del(KEY_THEME);
       document.documentElement.removeAttribute('data-theme');
     }
-    const night = $('#banner-night');
-    if (night) night.media = choice === 'dark' ? 'all' : choice === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
+    const mediaNuit = choice === 'dark' ? 'all' : choice === 'light' ? 'not all' : '(prefers-color-scheme: dark)';
+    ['#banner-night', '#heli-night'].forEach(sel => { const n = $(sel); if (n) n.media = mediaNuit; });
     $$('#theme-seg [data-theme-choice]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === themeChoice())));
     updateMetaTheme();
     updateSky();

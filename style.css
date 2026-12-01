@@ -3018,3 +3018,37 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 .fmpa-pj .pj-list input[type=checkbox] { width: 22px; height: 22px; min-height: 0; flex: none; margin: 0; }
 .fmpa-pj .pj-add { width: auto; padding: 10px 14px; border: 1px solid var(--primary); background: var(--primary-soft); color: var(--primary); border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
 .fmpa-pj .pj-add:disabled { opacity: .5; cursor: default; }
+
+/* ---------- hélicoptère animé du bandeau (helico.js) ---------- */
+/* sprite posé sur l'emplacement de l'hélicoptère de la photo ; rotor en SVG ; caché tant que non placé */
+.heli { position: absolute; z-index: 2; left: 0; top: 0; width: 0; pointer-events: none; visibility: hidden; }
+.heli.placed { visibility: visible; }
+.landscape .heli img {
+  display: block; width: 100%; height: auto; object-fit: fill;
+  -webkit-mask-image: none; mask-image: none; user-select: none; -webkit-user-drag: none;
+}
+.heli-bob { position: relative; }
+.heli-rotor { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; color: #16202c; }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-theme="light"])) .heli-rotor { color: #46577d; } }
+:where(:root[data-theme="dark"]) .heli-rotor { color: #46577d; }
+.rotor-blade { fill: currentColor; animation: heli-rotor .14s linear infinite; animation-play-state: paused; }
+.rotor-blade.b2 { animation-delay: -.05s; }
+.rotor-disc { fill: currentColor; opacity: 0; transition: opacity .6s; }
+.heli.on .rotor-blade { animation-play-state: running; }
+.heli.on .rotor-disc { opacity: .13; transition-duration: .2s; }
+/* une pale vue de côté se raccourcit puis se rallonge en tournant */
+@keyframes heli-rotor { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.1); } }
+/* arrivée par la droite, nez légèrement baissé puis stabilisation */
+.heli.arrive { animation: heli-arrive 1.9s cubic-bezier(.12,.6,.25,1) both; }
+@keyframes heli-arrive {
+  from { transform: translate3d(var(--heli-fly, 100vw), -4%, 0) rotate(-7deg); }
+  70% { transform: translate3d(-1.5%, 1%, 0) rotate(-1.5deg); }
+  to { transform: none; }
+}
+/* en vol stationnaire pendant le chargement : léger balancement */
+.heli.on .heli-bob { animation: heli-hover 2.4s ease-in-out infinite; }
+@keyframes heli-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
+@media (prefers-reduced-motion: reduce) {
+  .heli.arrive, .heli.on .heli-bob, .rotor-blade { animation: none; }
+  .rotor-disc { display: none; }
+}

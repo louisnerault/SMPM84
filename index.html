@@ -52,12 +52,28 @@
     <source id="banner-night" media="(prefers-color-scheme: dark)" srcset="assets/banniere-nuit-700.jpg 700w, assets/banniere-nuit-1000.jpg 1000w, assets/banniere-nuit-1400.jpg 1400w, assets/banniere-nuit.jpg 2000w" sizes="100vw">
     <img src="assets/banniere.jpg" srcset="assets/banniere-700.jpg 700w, assets/banniere-1000.jpg 1000w, assets/banniere-1400.jpg 1400w, assets/banniere.jpg 2000w" sizes="100vw" alt="" decoding="async" fetchpriority="high">
   </picture>
-  <script>(function(){var t=document.documentElement.getAttribute('data-theme'),s=document.getElementById('banner-night');if(t==='dark')s.media='all';else if(t==='light')s.media='not all'})();</script>
+  <script>(function(){var t=document.documentElement.getAttribute('data-theme'),a=[document.getElementById('banner-night'),document.getElementById('heli-night')];a.forEach(function(s){if(t==='dark')s.media='all';else if(t==='light')s.media='not all'})})();</script>
   <!-- Interrupteur clair / sombre dans le ciel, sous le menu : soleil le jour, lune la nuit -->
   <button type="button" id="btn-sky" class="sky-toggle" aria-label="Passer en thème sombre" title="Passer en thème sombre" aria-pressed="false">
     <img class="sky-sun" src="assets/soleil.png" alt="" width="104" height="104" decoding="async">
     <img class="sky-moon" src="assets/lune.png" alt="" width="104" height="104" decoding="async">
   </button>
+  <!-- Hélicoptère animé (arrive de la droite, rotor qui tourne) pendant le chargement des données ; positionné par helico.js sur l'hélicoptère de la photo -->
+  <div id="heli" class="heli" aria-hidden="true">
+    <div class="heli-bob">
+      <picture>
+        <source id="heli-night" media="(prefers-color-scheme: dark)" srcset="assets/helico-nuit.webp">
+        <img src="assets/helico.webp" alt="" decoding="async" draggable="false">
+      </picture>
+      <svg class="heli-rotor" viewBox="0 0 480 176" focusable="false">
+        <g transform="translate(236 30)">
+          <ellipse class="rotor-disc" rx="224" ry="8" cy="-8"/>
+          <path class="rotor-blade" d="M0,-2.5 C-60,-4 -150,-10 -218,-17 C-150,-6 -60,2 0,2.5 Z"/>
+          <path class="rotor-blade b2" d="M0,-2.5 C60,-5 150,-14 223,-26 C150,-8 60,2 0,2.5 Z"/>
+        </g>
+      </svg>
+    </div>
+  </div>
   <span id="app-version" class="app-version" hidden></span>
 </div>
 
@@ -1309,6 +1325,7 @@
 <script src="archivage.js"></script>
 <script src="dashboard.js"></script>
 <script src="nouveautes.js"></script>
+<script src="helico.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
