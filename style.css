@@ -3052,3 +3052,25 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
   .heli.arrive, .heli.on .heli-bob, .rotor-blade { animation: none; }
   .rotor-disc { display: none; }
 }
+
+/* ---------- menu : zones bleu / blanc / rouge ---------- */
+.drawer-nav { --zone: var(--primary); --zone-txt: #fff; --zone-bg: var(--primary); }
+.nav-section.zone-blanc { --zone: #7f8ea6; --zone-txt: #143b6e; --zone-bg: #fff; }
+.nav-section.zone-rouge { --zone: var(--danger); --zone-txt: #fff; --zone-bg: var(--danger); }
+.drawer-nav:not(.drawer-nav-foot) .nav-sep {
+  display: block; margin: 10px 6px 4px; padding: 5px 12px; border-radius: 8px;
+  background: var(--zone-bg); color: var(--zone-txt); border: 1px solid var(--zone);
+}
+.nav-section { border-top: 0; padding-top: 0; margin-top: 8px; }
+.drawer-nav:not(.drawer-nav-foot) > button, .drawer-nav:not(.drawer-nav-foot) > .nav-group, .nav-section > button, .nav-section > .nav-group {
+  box-shadow: inset 4px 0 0 var(--zone); border-radius: 10px;
+}
+.nav-section.zone-blanc > button, .nav-section.zone-blanc > .nav-group { box-shadow: inset 4px 0 0 #fff, inset 5px 0 0 #aab7ca; }
+.drawer-nav:not(.drawer-nav-foot) svg { color: var(--zone); }
+.nav-section.zone-blanc svg { color: #5b6b85; }
+.nav-sub { border-left-color: var(--zone); }
+:where(:root[data-theme="dark"]) .nav-section.zone-blanc { --zone-txt: #fff; }
+:where(:root[data-theme="dark"]) .nav-section.zone-blanc > button, :where(:root[data-theme="dark"]) .nav-section.zone-blanc > .nav-group { box-shadow: inset 4px 0 0 #fff; }
+:where(:root[data-theme="dark"]) .nav-section.zone-blanc svg { color: #e6edf7; }
+:where(:root[data-theme="dark"]) .nav-section.zone-blanc .nav-sep { background: #fff; color: #143b6e; }
+:where(:root[data-theme="dark"]) .nav-section.zone-rouge { --zone: #e5495f; --zone-bg: #c0182f; }
