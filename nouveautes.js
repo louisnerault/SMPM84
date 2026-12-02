@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 264, titre: 'Planning des FMPA en calendrier', texte: 'Dans « S’inscrire » et « CU · Encadrer », le bouton Liste / Calendrier affiche les FMPA sur un calendrier mensuel. Vos FMPA y sont entourées en jaune ; touchez une FMPA pour ouvrir sa fiche.', pour: ['tous'] },
     { v: 256, titre: 'Menu : un seul sous-menu ouvert', texte: 'Dans le menu, ouvrir une rubrique referme la précédente : le menu reste plus court et plus lisible.', pour: ['tous'] },
     { v: 255, titre: 'Menu en bleu, blanc, rouge', texte: 'Les parties du menu se distinguent par leur couleur : bleu pour ce qui est commun à tous, blanc pour les chefs d’unité, rouge pour les chefs de section, le conseiller technique et l’administration.', pour: ['tous'] },
     { v: 253, titre: 'SOIEC : mât de déport', texte: 'Un nouveau symbole « Mât de déport » est disponible dans la palette du schéma SOIEC.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },

@@ -35,6 +35,9 @@
 
   const moisCourant = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   const S = { data: null, fresh: false, espace: 'insc', vue: null, secteur: '', id: null, busy: false, edit: null, mois: moisCourant() };
+  // Affichage choisi (liste ou calendrier) dans « CU · Encadrer » et « S'inscrire », mémorisé sur l'appareil
+  const KEY_AFF = 'smpm_orga_affichage';
+  const AFF = Object.assign({ cu: 'liste', insc: 'liste' }, store.getJSON(KEY_AFF) || {});
 
   const actif = f => f.phase !== 'annulee' && f.phase !== 'passee';
   const aExaminer = f => actif(f) && f.actions.decider && f.candidats.length > 0;
@@ -78,7 +81,7 @@
           vide: 'Aucune FMPA ouverte aux inscriptions pour le moment. Vous serez prévenu de l’ouverture.' },
         { code: 'miennes', nom: 'Mes inscriptions', filtre: f => !f.passee && !!f.moi.inscrit,
           vide: 'Vous n’êtes inscrit à aucune FMPA à venir.' },
-        { code: 'toutes', nom: 'Calendrier', filtre: f => !f.passee, vide: 'Aucune FMPA programmée.' },
+        { code: 'toutes', nom: 'À venir', filtre: f => !f.passee, vide: 'Aucune FMPA programmée.' },
       ],
     },
   };
@@ -289,8 +292,22 @@
         onclick: () => { S.vue = v.code; renderListe(); } }, v.nom, n ? el('span', { class: 'orga-tab-n', text: String(n) }) : null);
     }));
 
-    // CT : calendrier mensuel à la place des onglets et de la liste
-    const cal = S.espace === 'ct';
+    // Calendrier mensuel à la place des onglets et de la liste : toujours pour le CT, au choix ailleurs
+    const choix = S.espace !== 'ct';
+    const cal = !choix || AFF[S.espace] === 'cal';
+    const seg = $('#orga-affichage');
+    seg.hidden = !choix;
+    if (choix) {
+      seg.replaceChildren(...[['liste', 'Liste'], ['cal', 'Calendrier']].map(([code, nom]) =>
+        el('button', { type: 'button', class: AFF[S.espace] === code ? 'on' : '', 'aria-pressed': String(AFF[S.espace] === code),
+          onclick: () => {
+            if (AFF[S.espace] === code) return;
+            AFF[S.espace] = code;
+            store.set(KEY_AFF, JSON.stringify(AFF));
+            cacherBulle();
+            renderListe();
+          } }, nom)));
+    }
     $('#orga-tabs').hidden = cal;
     $('#orga-cal').hidden = !cal;
     $('#orga-list').hidden = cal;
@@ -371,10 +388,15 @@
   };
 
   // État d'affichage d'une FMPA dans le calendrier
+  // S'inscrire : ni « Complet » (pour ne pas dissuader), ni détail des candidatures ou des annulations, affaires du CT
   function etatCal(f) {
     if (f.phase === 'annulee') return { cls: 'st-annulee', libelle: 'Annulée' };
     if (f.departementale) return { cls: 'st-dept', libelle: 'Départementale · ' + f.inscrits.length + ' affecté' + (f.inscrits.length > 1 ? 's' : '') };
     if (f.phase === 'proposee') return { cls: 'st-proposee', libelle: 'Nouvelle FMPA proposée, à valider' };
+    if (S.espace === 'insc') {
+      if (!f.encadrants.length) return { cls: 'st-attente', libelle: 'En attente d’un encadrant' };
+      return { cls: 'st-ouvert', libelle: f.inscrits.length >= f.capacite ? 'Inscriptions ouvertes · liste d’attente' : 'Inscriptions ouvertes' };
+    }
     if (f.alerteAnnulation) return { cls: 'st-urgent', libelle: 'Annulation proposée : ' + f.alerteAnnulation.effectif + ' personne(s)' };
     const urgent = !f.encadrants.length && f.phase !== 'passee' && joursAvant(f.date) < 7;
     if (f.encadrants.length) {
@@ -389,7 +411,8 @@
 
   function tuileCal(f) {
     const E = etatCal(f);
-    const t = el('button', { type: 'button', class: 'cal-fmpa ' + E.cls + (f.phase === 'passee' ? ' cal-passee' : ''),
+    const moi = f.moi && (f.moi.inscrit || f.moi.encadrant === 'VALIDE' || f.moi.encadrant === 'CANDIDAT');
+    const t = el('button', { type: 'button', class: 'cal-fmpa ' + E.cls + (f.phase === 'passee' ? ' cal-passee' : '') + (moi && S.espace !== 'ct' ? ' cal-moi' : ''),
       'aria-label': dateLongue(f.date) + ', ' + secNom(f.secteur) + ' : ' + E.libelle, onclick: e => { e.stopPropagation(); cacherBulle(); ouvrir(f.id); } });
     const haut = el('span', { class: 'cal-l1' });
     if (E.cls === 'st-attente') haut.append(ico('question'));
@@ -443,7 +466,7 @@
       const passe = j < auj;
       const cell = el('div', { class: 'cal-day' + (j === auj ? ' cal-today' : '') + (passe ? ' cal-past' : '') + (fs.length ? ' cal-has' : ''), role: 'gridcell' },
         el('span', { class: 'cal-num', text: String(d) }), ...fs.map(tuileCal));
-      if (!passe && S.data && S.data.moi && S.data.moi.gerer) {
+      if (!passe && S.espace === 'ct' && S.data && S.data.moi && S.data.moi.gerer) {
         cell.classList.add('cal-libre');
         cell.title = 'Ajouter une FMPA le ' + dateLongue(j);
         cell.addEventListener('click', () => creerLe(j));
@@ -453,17 +476,21 @@
     const reste = (7 - ((decal + nb) % 7)) % 7;
     for (let i = 0; i < reste; i++) grille.append(el('div', { class: 'cal-day cal-out', 'aria-hidden': 'true' }));
 
+    const legCt = [['st-attente', 'question', 'Attente d’un IMP 3'], ['st-urgent', 'danger', 'Moins de 7 jours sans encadrant'],
+      ['st-candidat', 'personne', 'Candidat(s) à valider'], ['st-ouvert', null, 'Inscriptions ouvertes'],
+      ['st-complet', 'ok', 'Complet'], ['st-proposee', 'personne', 'Nouvelle FMPA proposée'], ['st-dept', null, 'Départementale'],
+      ['st-annulee', 'croix', 'Annulée']];
+    const legInsc = [['st-attente', 'question', 'En attente d’un encadrant'], ['st-ouvert', null, 'Inscriptions ouvertes'],
+      ['st-proposee', null, 'Nouvelle FMPA proposée'], ['st-dept', null, 'Départementale'], ['st-annulee', 'croix', 'Annulée']];
+    const legMoi = S.espace === 'insc' ? 'Mes inscriptions' : 'Mes encadrements et candidatures';
     const leg = el('ul', { class: 'cal-legende' },
-      ...[['st-attente', 'question', 'Attente d’un IMP 3'], ['st-urgent', 'danger', 'Moins de 7 jours sans encadrant'],
-        ['st-candidat', 'personne', 'Candidat(s) à valider'], ['st-ouvert', null, 'Inscriptions ouvertes'],
-        ['st-complet', 'ok', 'Complet'], ['st-proposee', 'personne', 'Nouvelle FMPA proposée'], ['st-dept', null, 'Départementale'],
-        ['st-annulee', 'croix', 'Annulée']]
+      ...(S.espace === 'insc' ? legInsc : legCt).concat(S.espace === 'ct' ? [] : [['st-ouvert cal-moi', null, legMoi]])
         .map(([c, i, t]) => el('li', null, el('span', { class: 'cal-pastille ' + c }, i ? ico(i) : null), t)));
 
     const nbMois = list.filter(f => f.date.slice(0, 7) === S.mois && f.phase !== 'annulee').length;
     box.replaceChildren(tete, outils, grille,
       el('p', { class: 'muted small cal-aide', text: (nbMois ? nbMois + ' FMPA ce mois-ci. ' : 'Aucune FMPA ce mois-ci. ') +
-        'Faites glisser pour changer de mois ; touchez un jour libre pour y créer une FMPA.' }), leg);
+        'Faites glisser pour changer de mois ; ' + (S.espace === 'ct' ? 'touchez un jour libre pour y créer une FMPA.' : 'touchez une FMPA pour ouvrir sa fiche.') }), leg);
   }
 
   function changerMois(delta) {
@@ -517,7 +544,7 @@
     if (f.date2) lignes.push(el('span', { text: '2e jour : ' + dateLongue(f.date2) }));
     if (aHeures(f)) lignes.push(el('span', { text: hTxt(f, f.departementale ? ' par jour' : '') + ' comptées dans les quotas' }));
     if (f.encadrants.length) lignes.push(el('span', { text: 'Encadrement : ' + f.encadrants.map(e => e.nomComplet + (e.role === 'RP' ? ' (CU RP)' : ' (CU sécu.)')).join(', ') }));
-    if (f.candidats.length) lignes.push(el('span', { text: 'Candidats : ' + trierParCompteur(f.candidats, an).map(e => e.nomComplet + ' (' + compteurTxt(e.nom, an, true) + ')').join(', ') }));
+    if (f.candidats.length && S.espace === 'ct') lignes.push(el('span', { text: 'Candidats : ' + trierParCompteur(f.candidats, an).map(e => e.nomComplet + ' (' + compteurTxt(e.nom, an, true) + ')').join(', ') }));
     if (f.capacite) lignes.push(el('span', { text: 'Inscrits : ' + f.inscrits.length + '/' + f.capacite + (f.attente.length ? ' · ' + f.attente.length + ' en attente' : '') }));
     if (f.departementale) lignes.push(el('span', { text: 'Affectés : ' + f.inscrits.length }));
     if (f.infos.lieu || f.infos.heure) lignes.push(el('span', { text: 'RDV : ' + [heureTxt(f.infos.heure), f.infos.lieu].filter(Boolean).join(' – ') }));

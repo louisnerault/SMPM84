@@ -2356,6 +2356,8 @@ body.doc-ouvert { overflow: hidden; }
 .st-ouvert { background: #1f63c6; }
 .st-complet { background: #1f8a4c; }
 .st-annulee { background: #8a8f98; text-decoration: line-through; }
+.cal-moi { box-shadow: 0 0 0 2px #ffd54a; }
+.orga-affichage { margin-left: auto; }
 .cal-aide { margin: 8px 0 0; text-align: center; }
 .cal-legende { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 10px 0 0; padding: 0; font-size: .78rem; color: var(--muted); }
 .cal-legende li { display: inline-flex; align-items: center; gap: 5px; }
