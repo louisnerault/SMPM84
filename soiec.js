@@ -196,6 +196,11 @@
             <button type="button" class="soiec-ib" id="soiec-undo" title="Retour arrière" aria-label="Retour arrière"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
             <button type="button" class="soiec-ib" id="soiec-redo" title="Rétablir" aria-label="Rétablir"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
           </div>
+          <div class="soiec-ico" id="soiec-fondbtns">
+            <button type="button" class="soiec-ib" id="soiec-photo" title="Photo de fond : prendre ou choisir une photo" aria-label="Photo de fond"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+            <button type="button" class="soiec-ib" id="soiec-photo-del" title="Retirer la photo de fond" aria-label="Retirer la photo de fond" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M4 4l16 16"/></svg></button>
+            <input type="file" id="soiec-photo-in" accept="image/*" hidden>
+          </div>
           <div id="soiec-coul-outil"></div>
           <div class="seg" id="soiec-trait">${TRAITS.map(t => `<button type="button" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
           <button type="button" class="soiec-btn danger" id="soiec-clear">Tout effacer</button>
@@ -207,7 +212,7 @@
           <button type="button" class="soiec-zoom-btn" id="soiec-zoom0" hidden title="Revenir au schéma entier" aria-label="Revenir au schéma entier"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6"/></svg><span>100 %</span></button>
           <svg id="soiec-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Schéma tactique">
             <defs><pattern id="soiec-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#c9d3df" stroke-width="1"/></pattern></defs>
-            <rect width="${W}" height="${H}" fill="#ffffff"/><rect width="${W}" height="${H}" fill="url(#soiec-grid)"/>
+            <rect width="${W}" height="${H}" fill="#ffffff"/><rect id="soiec-gridr" width="${W}" height="${H}" fill="url(#soiec-grid)"/><g id="soiec-fond"></g>
             <g id="soiec-traits"></g><g id="soiec-links"></g><g id="soiec-nodes"></g><g id="soiec-ui"></g>
           </svg>
         </div>
@@ -300,12 +305,15 @@
   let source = null;       // nœud de départ en mode « Relier »
   let drag = null;
   const undo = [], redo = [];
-  const snap = () => { undo.push(JSON.stringify(d.schema)); if (undo.length > 40) undo.shift(); redo.length = 0; };
+  const sansFond = (k, v) => (k === 'fond' ? undefined : v);
+  const snap = () => { undo.push(JSON.stringify(d.schema, sansFond)); if (undo.length > 40) undo.shift(); redo.length = 0; };
   function annulerRetablir(sens) {
     const de = sens < 0 ? undo : redo, vers = sens < 0 ? redo : undo;
     if (!de.length) return;
-    vers.push(JSON.stringify(d.schema));
+    vers.push(JSON.stringify(d.schema, sansFond));
+    const fond = d.schema.fond;
     d.schema = JSON.parse(de.pop());
+    if (fond) d.schema.fond = fond;
     sel = null; source = null; save(); renderSchema();
   }
   const node = id => d.schema.nodes.find(n => n.id === id);
@@ -353,7 +361,30 @@
         ${on ? `<path class="lk-sel" d="${dd}"/>` : ''}<path class="lk lk-${t.s} main" d="${dd}"/></g>`;
     }).join('');
   }
+  // Photo de fond (JPEG réduit, gardée avec la fiche) : remplace le quadrillage
+  function renderFond() {
+    const f = d.schema.fond;
+    $('#soiec-fond').innerHTML = f ? `<image href="${f}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid meet"/>` : '';
+    $('#soiec-gridr').style.display = f ? 'none' : '';
+    const del = $('#soiec-photo-del'); if (del) del.hidden = !f;
+  }
+  function photoFond(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      d.schema.fond = c.toDataURL('image/jpeg', 0.72);
+      save(); renderFond();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); msg('Photo illisible : essayez une autre image.'); };
+    img.src = url;
+  }
   function renderSchema(gardePanneau) {
+    renderFond();
     renderTraits();
     renderLinks();
     $('#soiec-nodes').innerHTML = d.schema.nodes.map(n => {
@@ -709,7 +740,7 @@
   // Image PNG du schéma (pour le PDF) : SVG autonome rendu dans un canevas
   function schemaPng() {
     return new Promise(resolve => {
-      if (!d.schema.nodes.length && !traits().length) return resolve('');
+      if (!d.schema.nodes.length && !traits().length && !d.schema.fond) return resolve('');
       const svg = $('#soiec-svg').cloneNode(true);
       svg.querySelectorAll('.halo, .hit, .lk-sel, #soiec-ui').forEach(e => e.remove());
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -725,7 +756,8 @@
           const c = document.createElement('canvas');
           c.width = 1500; c.height = 1050;
           c.getContext('2d').drawImage(img, 0, 0, 1500, 1050);
-          resolve(c.toDataURL('image/png').split(',')[1] || '');
+          // avec une photo de fond : JPEG (bien plus léger qu'un PNG)
+          resolve((d.schema.fond ? c.toDataURL('image/jpeg', 0.85) : c.toDataURL('image/png')).split(',')[1] || '');
         } catch (e) { resolve(''); }
       };
       img.onerror = () => resolve('');
@@ -899,6 +931,7 @@
     });
     host.addEventListener('change', ev => {
       const el = ev.target;
+      if (el.id === 'soiec-photo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) photoFond(f); return; }
       if (el.dataset.mat != null) { d.materiel[+el.dataset.mat].ok = el.checked; save(); }
     });
     host.addEventListener('click', ev => {
@@ -921,9 +954,11 @@
       if (b.dataset.s) return ajouterSymbole(b.dataset.s);
       if (b.dataset.tog) { panneauReplie = !panneauReplie; return renderSel(); }
       if (b.dataset.act) return selAction(b.dataset.act);
+      if (b.id === 'soiec-photo') return $('#soiec-photo-in').click();
+      if (b.id === 'soiec-photo-del') { if (confirm('Retirer la photo de fond ?')) { delete d.schema.fond; save(); renderFond(); } return; }
       if (b.id === 'soiec-undo') return annulerRetablir(-1);
       if (b.id === 'soiec-redo') return annulerRetablir(1);
-      if (b.id === 'soiec-clear') { if ((d.schema.nodes.length || traits().length) && confirm('Effacer tout le schéma ?')) { snap(); d.schema = { nodes: [], links: [], traits: [], n: 0 }; sel = null; save(); renderSchema(); } return; }
+      if (b.id === 'soiec-clear') { if ((d.schema.nodes.length || traits().length) && confirm('Effacer tout le schéma ?')) { snap(); d.schema = { nodes: [], links: [], traits: [], n: 0, fond: d.schema.fond }; sel = null; save(); renderSchema(); } return; }
       if (b.id === 'soiec-send') return envoyer();
       if (b.id === 'soiec-new') {
         if (!confirm('Commencer une nouvelle fiche ? La saisie en cours sera effacée.')) return;
