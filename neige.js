@@ -51,6 +51,7 @@
   let subId = sid();
   let filtre = '';
   const choix = new Set();          // présents cochés (ouverture)
+  let editMan = -1;                 // manœuvre en cours de modification (index) ; -1 = ajout
   const brouillon = {};             // statut choisi (fait / non réalisé) par étape, avant enregistrement
 
   const root = () => $('#neige-body');
@@ -242,20 +243,39 @@
     </form>`;
   }
 
+  // « 1 h · DVA » ou « 2 manœuvres · 1,5 h : DVA ; sondage »
+  function libMans(p) {
+    const m = p.mans || [];
+    return m.length > 1 ? `${m.length} manœuvres · ${fmtH(p.manH)} (${m.map(x => fmtH(x.h) + ' ' + x.txt).join(' ; ')})` : `${fmtH(p.manH)} · ${p.manTxt}`;
+  }
+
   function vueManoeuvre(p) {
-    const st = brouillon.manoeuvre || p.man || 'fait';
-    const d = p.manH || '';
-    return `<form class="ng-card" data-form="manoeuvre" data-id="${esc(p.id)}">
-      <h2 class="section-title">Manœuvre</h2>
-      ${seg('manoeuvre', st)}
+    const mans = p.mans || [];
+    const ed = editMan >= 0 && editMan < mans.length ? editMan : -1;
+    const st = mans.length ? 'fait' : (brouillon.manoeuvre || p.man || 'fait');
+    const d = ed >= 0 ? mans[ed].h : '';
+    const total = mans.reduce((t, x) => t + x.h, 0);
+    const liste = mans.length ? `<div class="ng-card">
+      <h2 class="section-title">Manœuvres de la garde <span class="grid-badge">${mans.length}</span></h2>
+      <ul class="ng-hist">${mans.map((m, i) => `<li class="ng-man${i === ed ? ' ng-man-ed' : ''}">
+        <div class="ng-hist-l"><strong>Manœuvre ${i + 1} · ${esc(fmtH(m.h))}</strong><span>${esc(m.txt)}</span></div>
+        <span class="ng-man-act"><button type="button" class="pill" data-man-edit="${i}"${busy ? ' disabled' : ''}>Modifier</button>
+        <button type="button" class="pill" data-man-del="${i}"${busy ? ' disabled' : ''}>Retirer</button></span></li>`).join('')}</ul>
+      <p class="orga-note small">Total ${esc(fmtH(total))}, compté dans les heures FMPA neige de chaque spécialiste présent (une séance par manœuvre).</p>
+      <button type="button" class="primary" data-go="${suivante('manoeuvre')}">Continuer</button>
+    </div>` : '';
+    return liste + `<form class="ng-card" data-form="manoeuvre" data-id="${esc(p.id)}">
+      <h2 class="section-title">${ed >= 0 ? `Modifier la manœuvre ${ed + 1}` : mans.length ? 'Ajouter une autre manœuvre' : 'Manœuvre'}</h2>
+      ${mans.length ? '' : seg('manoeuvre', st)}
       ${st === 'fait'
         ? `<label>Durée</label>
            <div class="fmpa-scale">${DUREES.map(x => `<button type="button" class="pill" data-duree="${x}" aria-pressed="${Number(d) === x}">${nf.format(x)} h</button>`).join('')}</div>
            <input type="number" name="duree" min="0.25" max="12" step="0.25" inputmode="decimal" value="${d}" placeholder="Autre durée (heures)">
-           <label>Techniques mises en pratique <span class="req">*</span><textarea name="contenu" rows="4" maxlength="2000" placeholder="Ex. : recherche DVA, sondage, évacuation en barquette…">${esc(p.manTxt)}</textarea></label>
-           <p class="orga-note small">Cette durée est comptée dans les heures FMPA neige de chaque spécialiste présent.</p>`
+           <label>Techniques mises en pratique <span class="req">*</span><textarea name="contenu" rows="4" maxlength="500" placeholder="Ex. : recherche DVA, sondage, évacuation en barquette…">${ed >= 0 ? esc(mans[ed].txt) : ''}</textarea></label>
+           ${mans.length ? '' : '<p class="orga-note small">Cette durée est comptée dans les heures FMPA neige de chaque spécialiste présent. Vous pourrez ajouter d’autres manœuvres ensuite.</p>'}`
         : `<label>Justification <span class="req">*</span><textarea name="justification" rows="3" maxlength="1000" placeholder="Ex. : activité opérationnelle soutenue" required>${esc(p.manJust)}</textarea></label>`}
-      <button type="submit" class="primary"${busy ? ' disabled' : ''}>Enregistrer et continuer</button>
+      <button type="submit" class="primary"${busy ? ' disabled' : ''}>${st !== 'fait' ? 'Enregistrer et continuer' : ed >= 0 ? 'Enregistrer la modification' : mans.length ? 'Ajouter cette manœuvre' : 'Enregistrer la manœuvre'}</button>
+      ${ed >= 0 ? '<button type="button" class="pill" data-man-edit="-1">Annuler</button>' : ''}
     </form>`;
   }
 
@@ -286,7 +306,7 @@
   function vueFermeture(p) {
     const lignes = [
       ['inventaire', 'Inventaire du lot neige', p.inv === 'fait' ? 'Réalisé' : p.inv ? 'Non réalisé (justifié)' : ''],
-      ['manoeuvre', 'Manœuvre', p.man === 'fait' ? `${fmtH(p.manH)} · ${p.manTxt}` : p.man ? 'Non réalisée (justifiée)' : ''],
+      ['manoeuvre', 'Manœuvre', p.man === 'fait' ? libMans(p) : p.man ? 'Non réalisée (justifiée)' : ''],
       ['interv', 'Interventions', (p.itvs || []).length ? `${p.itvs.length} intervention${p.itvs.length > 1 ? 's' : ''} saisie${p.itvs.length > 1 ? 's' : ''}` : p.itv === 'oui' ? 'Déclarées (formulaire non saisi)' : p.itv === 'aucune' ? 'Aucune' : ''],
     ];
     const manque = lignes.filter(l => !l[2]);
@@ -352,7 +372,7 @@
         <dl class="orga-infos">
           ${ligneDet('Présents', esc((p.presents || []).map(x => x.label).join(', ')))}
           ${ligneDet('Inventaire', p.inv === 'fait' ? 'Réalisé' + (p.invObs ? ' · ' + esc(p.invObs) : '') : p.inv ? 'Non réalisé · ' + esc(p.invJust) : val(false))}
-          ${ligneDet('Manœuvre', p.man === 'fait' ? esc(fmtH(p.manH) + ' · ' + p.manTxt) : p.man ? 'Non réalisée · ' + esc(p.manJust) : val(false))}
+          ${ligneDet('Manœuvre', p.man === 'fait' ? esc(libMans(p)) : p.man ? 'Non réalisée · ' + esc(p.manJust) : val(false))}
           ${ligneDet('Interventions', (p.itvs || []).length ? p.itvs.map(x => esc((x.debut ? hm(x.debut) + ' · ' : '') + (x.commune || 'commune non renseignée'))).join('<br>') : p.itv === 'oui' ? 'Oui' : p.itv === 'aucune' ? 'Aucune' : val(false))}
         </dl>
         <div class="ng-det-act"><button type="button" class="pill ng-suppr" data-suppr="${esc(p.id)}" data-lib="${esc(dCourt(p.date) + ' (' + p.chef + ')')}"${busy ? ' disabled' : ''}>Supprimer cette garde</button></div>
@@ -362,7 +382,7 @@
   // Lecture seule (CTD, CDS neige, administrateur) : état de la garde en cours
   function resumeLecture(p) {
     const l = [['Inventaire', p.inv === 'fait' ? 'Réalisé' : p.inv ? 'Non réalisé : ' + p.invJust : ''],
-      ['Manœuvre', p.man === 'fait' ? `${fmtH(p.manH)} · ${p.manTxt}` : p.man ? 'Non réalisée : ' + p.manJust : ''],
+      ['Manœuvre', p.man === 'fait' ? libMans(p) : p.man ? 'Non réalisée : ' + p.manJust : ''],
       ['Interventions', p.itv === 'oui' ? 'Oui' : p.itv === 'aucune' ? 'Aucune' : '']];
     return `<dl class="orga-infos ng-card">${l.map(([k, v]) => `<dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">À renseigner</span>'}</dd>`).join('')}</dl>`;
   }
@@ -381,7 +401,7 @@
     if (!p) return;
     const n = (p.itvs || []).length;
     const effets = [
-      p.man === 'fait' ? `sa manœuvre (${fmtH(p.manH)}) sera retirée des heures FMPA neige des présents` : '',
+      p.man === 'fait' ? `${(p.mans || []).length > 1 ? 'ses ' + p.mans.length + ' manœuvres' : 'sa manœuvre'} (${fmtH(p.manH)}) ${(p.mans || []).length > 1 ? 'seront retirées' : 'sera retirée'} des heures FMPA neige des présents` : '',
       n ? `${n} intervention${n > 1 ? 's' : ''} rattachée${n > 1 ? 's' : ''} sera${n > 1 ? 'ont' : ''} supprimée${n > 1 ? 's' : ''} (${p.itvs.map(x => (x.debut ? hm(x.debut) + ' ' : '') + (x.commune || '')).join(', ')})` : '',
     ].filter(Boolean);
     if (!confirm(`Supprimer la garde du ${dCourt(p.date)} (${p.chef}) ?${effets.length ? '\n\nAvec elle, ' + effets.join(' ; ') + '.' : ''}\n\nCette suppression est définitive.`)) return;
@@ -435,7 +455,10 @@
       r = await call('inventaire', { id, statut: brouillon.inventaire || 'fait', observations: v('observations'), justification: v('justification') });
       apres = suivante('inventaire');
     } else if (k === 'manoeuvre') {
-      r = await call('manoeuvre', { id, statut: brouillon.manoeuvre || 'fait', duree: v('duree'), contenu: v('contenu'), justification: v('justification') });
+      const dejaFait = ((maGarde() || {}).mans || []).length > 0;
+      const fait = dejaFait || (brouillon.manoeuvre || 'fait') === 'fait';
+      r = await call('manoeuvre', { id, statut: fait ? 'fait' : 'non_realise', index: editMan >= 0 ? editMan : '', duree: v('duree'), contenu: v('contenu'), justification: v('justification') });
+      if (r && fait) { editMan = -1; await load(); app().flash({ kind: 'ok', text: 'Manœuvre enregistrée.' }); render(); return; }
       apres = suivante('manoeuvre');
     } else if (k === 'interv') {
       const val = brouillon.interv || (maGarde() || {}).itv;
@@ -450,6 +473,15 @@
 
   async function onClick(ev) {
     if (appuiFait && ev.target.closest('[data-long]')) { ev.preventDefault(); appuiFait = false; return; }
+    const me = ev.target.closest('[data-man-edit]');
+    if (me) { editMan = Number(me.dataset.manEdit); render(); return; }
+    const md = ev.target.closest('[data-man-del]');
+    if (md && !busy) {
+      if (!confirm('Retirer cette manœuvre ? Ses heures seront retirées des heures FMPA neige des présents.')) return;
+      const g = maGarde();
+      if (g && await call('manoeuvre', { id: g.id, retirer: Number(md.dataset.manDel) })) { editMan = -1; await load(); } 
+      render(); return;
+    }
     const sp = ev.target.closest('[data-suppr]');
     if (sp) { supprimer(sp.dataset.suppr); return; }
     const ft = ev.target.closest('[data-ftout]');
@@ -487,7 +519,7 @@
   function open(page) {
     etape = String(page || 'neige-ouverture').replace(/^neige-/, '') || 'ouverture';
     if (etape !== 'toutes' && !ETAPES.some(e => e.id === etape)) etape = 'ouverture';
-    msg = '';
+    msg = ''; editMan = -1;
     Object.keys(brouillon).forEach(x => delete brouillon[x]);
     render();
     load();

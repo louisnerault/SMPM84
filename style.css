@@ -3068,3 +3068,6 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 :where(:root[data-theme="dark"]) .nav-section.zone-blanc svg { color: #e6edf7; }
 :where(:root[data-theme="dark"]) .nav-section.zone-blanc .nav-sep { background: #fff; color: #143b6e; }
 :where(:root[data-theme="dark"]) .nav-section.zone-rouge { --zone: #e5495f; --zone-bg: #c0182f; }
+.ng-man { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.ng-man-ed { border-color: var(--primary); }
+.ng-man-act { flex: none; display: flex; gap: 6px; }
