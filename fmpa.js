@@ -1390,19 +1390,23 @@
           el('img', { src: d, alt: 'Photo ' + (i + 1) }),
           el('button', { type: 'button', class: 'pj-del', 'aria-label': 'Retirer la photo ' + (i + 1), text: '×', onclick: () => { S.pj.photos.splice(i, 1); draw(); } }))));
         const msgBox = el('p', { class: 'muted small', role: 'status' });
-        const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async e => {
+        const ajout = async e => {
           const f = e.target.files && e.target.files[0];
           e.target.value = '';
           if (!f) return;
           if (S.pj.photos.length >= MAX) { msgBox.textContent = `${MAX} photos au plus.`; return; }
           try { S.pj.photos.push(await photoReduite(f)); draw(); } catch (err) { msgBox.textContent = 'Photo illisible : essayez une autre image.'; }
-        } });
+        };
+        const cam = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: ajout });
+        const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: ajout });
         box.replaceChildren(
           el('p', { class: 'fmpa-label', text: 'Joindre un SOIEC (facultatif)' }),
           el('p', { class: 'fmpa-help', text: 'Facultatif : vous pouvez ne rien joindre. Choisissez un SOIEC fait récemment dans Aide à la décision › SOIEC, ou ajoutez une photo de votre fiche.' }),
           liste, vign,
-          el('button', { type: 'button', class: 'pj-add', text: '📷 Ajouter une photo', disabled: S.pj.photos.length >= MAX, onclick: () => file.click() }),
-          file, msgBox);
+          el('button', { type: 'button', class: 'pj-add', text: '📷 Prendre une photo', disabled: S.pj.photos.length >= MAX, onclick: () => cam.click() }),
+          ' ',
+          el('button', { type: 'button', class: 'pj-add', text: '🖼️ Galerie', disabled: S.pj.photos.length >= MAX, onclick: () => file.click() }),
+          cam, file, msgBox);
       };
       draw();
       return box;

@@ -197,9 +197,11 @@
             <button type="button" class="soiec-ib" id="soiec-redo" title="Rétablir" aria-label="Rétablir"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
           </div>
           <div class="soiec-ico" id="soiec-fondbtns">
-            <button type="button" class="soiec-ib" id="soiec-photo" title="Photo de fond : prendre ou choisir une photo" aria-label="Photo de fond"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+            <button type="button" class="soiec-ib" id="soiec-photo" title="Prendre une photo de fond avec l’appareil photo" aria-label="Prendre une photo de fond"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+            <button type="button" class="soiec-ib" id="soiec-photo-gal" title="Choisir une photo de fond dans la galerie" aria-label="Choisir une photo dans la galerie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button>
             <button type="button" class="soiec-ib" id="soiec-photo-del" title="Retirer la photo de fond" aria-label="Retirer la photo de fond" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M4 4l16 16"/></svg></button>
-            <input type="file" id="soiec-photo-in" accept="image/*" hidden>
+            <input type="file" id="soiec-photo-in" accept="image/*" capture="environment" hidden>
+            <input type="file" id="soiec-photo-in2" accept="image/*" hidden>
           </div>
           <div id="soiec-coul-outil"></div>
           <div class="seg" id="soiec-trait">${TRAITS.map(t => `<button type="button" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
@@ -933,7 +935,7 @@
     });
     host.addEventListener('change', ev => {
       const el = ev.target;
-      if (el.id === 'soiec-photo-in') { const f = el.files && el.files[0]; el.value = ''; if (f) photoFond(f); return; }
+      if (el.id === 'soiec-photo-in' || el.id === 'soiec-photo-in2') { const f = el.files && el.files[0]; el.value = ''; if (f) photoFond(f); return; }
       if (el.dataset.mat != null) { d.materiel[+el.dataset.mat].ok = el.checked; save(); }
     });
     host.addEventListener('click', ev => {
@@ -957,6 +959,7 @@
       if (b.dataset.tog) { panneauReplie = !panneauReplie; return renderSel(); }
       if (b.dataset.act) return selAction(b.dataset.act);
       if (b.id === 'soiec-photo') return $('#soiec-photo-in').click();
+      if (b.id === 'soiec-photo-gal') return $('#soiec-photo-in2').click();
       if (b.id === 'soiec-photo-del') { if (confirm('Retirer la photo de fond ?')) { delete d.schema.fond; save(); renderFond(); } return; }
       if (b.id === 'soiec-undo') return annulerRetablir(-1);
       if (b.id === 'soiec-redo') return annulerRetablir(1);
