@@ -558,7 +558,8 @@
     if (f.phase === 'departementale') return el('span', { class: 'chip orga-chip-dept', text: 'Départementale · présence obligatoire · ' + n + ' affecté' + (n > 1 ? 's' : '') });
     if (f.phase === 'proposee') return el('span', { class: 'chip orga-chip-cu', text: 'Nouvelle FMPA proposée · à valider par le CT' });
     if (f.phase === 'encadrant') return el('span', { class: 'chip orga-chip-cu', text: f.candidats.length ? 'CU RP à valider (' + f.candidats.length + ')' : 'Recherche un CU RP' });
-    if (f.phase === 'complet') return el('span', { class: 'chip orga-chip-complet', text: 'Complet' + (f.attente.length ? ' · ' + f.attente.length + ' en attente' : '') });
+    // Pas de « Complet » : la liste d'attente reste ouverte, on ne veut pas dissuader de s'inscrire
+    if (f.phase === 'complet') return el('span', { class: 'chip chip-edit', text: 'Inscriptions ouvertes · liste d’attente' });
     return el('span', { class: 'chip chip-edit', text: 'Inscriptions ouvertes · ' + (f.capacite - n) + ' place' + (f.capacite - n > 1 ? 's' : '') });
   }
 
