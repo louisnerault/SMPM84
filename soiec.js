@@ -348,6 +348,7 @@
       const on = sel && sel.t === 'l' && sel.id === l.id;
       return `<g data-l="${l.id}" style="color:${coulOk(l.c)}"><line class="hit" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>
         ${on ? `<line class="lk-sel" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>` : ''}
+        <line class="lk-w lk-w-${l.s}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>
         <line class="lk lk-${l.s}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/></g>`;
     }).join('');
   }
@@ -358,7 +359,7 @@
       const on = sel && sel.t === 'tr' && sel.id === t.id;
       const dd = cheminDe(t.p);
       return `<g data-tr="${t.id}" style="color:${coulOk(t.c)}"><path class="hit" d="${dd}"/>
-        ${on ? `<path class="lk-sel" d="${dd}"/>` : ''}<path class="lk lk-${t.s} main" d="${dd}"/></g>`;
+        ${on ? `<path class="lk-sel" d="${dd}"/>` : ''}<path class="lk-w lk-w-${t.s}" d="${dd}"/><path class="lk lk-${t.s} main" d="${dd}"/></g>`;
     }).join('');
   }
   // Photo de fond (JPEG réduit, gardée avec la fiche) : remplace le quadrillage
@@ -820,7 +821,8 @@
   const SVG_CSS = `.glyph{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
     .glyph .g-f{fill:currentColor}.glyph .g-t{fill:currentColor;stroke:none;font:700 11px Arial,sans-serif;text-anchor:middle}
     .g-lab{fill:currentColor;font:600 11px Arial,sans-serif;text-anchor:middle}.g-lab.big{font-weight:700}
-    .lk{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.lk-tendue{stroke-width:4.5}.lk-pointille{stroke-dasharray:7 6}`;
+    .lk{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.lk-tendue{stroke-width:4.5}.lk-pointille{stroke-dasharray:7 6}
+    .lk-w{fill:none;stroke:#fff;stroke-width:5.6;stroke-linecap:round;stroke-linejoin:round}.lk-w-tendue{stroke-width:8}`;
 
   // ---------------------------------------------------------------- envoi
   function fiche(png) {

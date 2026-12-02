@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 267, titre: 'SOIEC : traits plus lisibles', texte: 'Les traits et dessins du schéma ont un liseré blanc, pour mieux les voir sur la photo de fond.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 266, titre: 'SOIEC : photo de fond du schéma', texte: 'Dans l’onglet Schéma, l’icône appareil photo permet de prendre ou choisir une photo du terrain et de placer les symboles dessus. La photo figure dans le PDF.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 265, titre: 'Garde postée NEIGE : plusieurs manœuvres', texte: 'Pendant une garde, vous pouvez enregistrer plusieurs manœuvres (durée et techniques de chacune), les modifier ou les retirer. Chacune est comptée en FMPA neige pour les présents.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 264, titre: 'Planning des FMPA en calendrier', texte: 'Dans « S’inscrire » et « CU · Encadrer », le bouton Liste / Calendrier affiche les FMPA sur un calendrier mensuel. Vos FMPA y sont entourées en jaune ; touchez une FMPA pour ouvrir sa fiche.', pour: ['tous'] },

@@ -3071,3 +3071,7 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 .ng-man { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .ng-man-ed { border-color: var(--primary); }
 .ng-man-act { flex: none; display: flex; gap: 6px; }
+
+/* liseré blanc autour des traits et dessins du schéma SOIEC (lisibles sur une photo de fond) */
+#soiec-svg .lk-w { fill: none; stroke: #fff; stroke-width: 5.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#soiec-svg .lk-w-tendue { stroke-width: 8; }
