@@ -4,7 +4,7 @@
 // - Boutons « Partager ma position » : rubrique Cartographie / points d'intérêt, Accueil intervention, carte.
 // - Pendant le partage : bandeau flottant en haut (âge de la dernière position reçue, bouton Arrêter).
 // - Carte : pastilles des agents (vert < 2 min, orange < 7 min, gris au-delà), étoile pour les IMP 3, croix de secours pour les SSSM, chemin en
-//   trait rouge plein ; clic : nom, batterie, âge, précision. Visibles des chefs de section, CT et administrateurs
+//   trait rouge plein à liseré blanc ; clic : nom, batterie, âge, précision. Visibles des chefs de section, CT et administrateurs
 //   (app.js : canVoirPos) et des agents qui partagent eux-mêmes leur position (contrôle par le serveur).
 (() => {
   'use strict';
@@ -273,7 +273,10 @@
     if (!S.voit) return;
     S.agents.forEach(a => {
       const tr = (a.trace || []).concat([[a.lat, a.lng]]);
-      if (tr.length > 1) L.polyline(tr, { color: '#e00000', weight: 3, opacity: 1, interactive: false }).addTo(C.couche);
+      if (tr.length > 1) {
+        L.polyline(tr, { color: '#fff', weight: 7, opacity: 0.9, interactive: false }).addTo(C.couche);   // liseré blanc
+        L.polyline(tr, { color: '#e00000', weight: 3, opacity: 1, interactive: false }).addTo(C.couche);
+      }
     });
     groupes.forEach(g => {
       if (g.agents.length === 1) {

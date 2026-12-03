@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 270, titre: 'Partage de position : liseré blanc', texte: 'Le tracé rouge du chemin parcouru est bordé d’un liseré blanc, pour mieux le voir sur tous les fonds de carte.', pour: ['tous'] },
     { v: 269, titre: 'Partage de position : tracé en rouge', texte: 'Le chemin parcouru par les agents est désormais tracé en rouge plein sur la carte, plus visible que l’ancien pointillé vert.', pour: ['tous'] },
     { v: 268, titre: 'Prendre une photo directement', texte: 'Dans le schéma SOIEC (photo de fond) et pour joindre une photo à une FMPA ou une intervention, deux boutons : prendre une photo avec l’appareil, ou choisir dans la galerie.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 267, titre: 'SOIEC : traits plus lisibles', texte: 'Les traits et dessins du schéma ont un liseré blanc, pour mieux les voir sur la photo de fond.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
