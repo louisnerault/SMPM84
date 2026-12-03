@@ -39,10 +39,22 @@ window.SMPM_FONDS = (() => {
     { nom: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt: { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
   ];
   const tuile = (nom, z, x, y) => liste.find(f => f.nom === nom).url.replace('{z}', z).replace('{y}', y).replace('{x}', x);
+  // Tuile en échec (serveur IGN saturé au dézoom, réseau faible) : nouvel essai après 1, 3 puis 8 s,
+  // sinon un carré vide reste sur la carte jusqu'au prochain déplacement.
+  function relancer(couche) {
+    couche.on('tileerror', ({ tile }) => {
+      const n = (tile._essais || 0) + 1;
+      if (n > 3 || !navigator.onLine) return;
+      tile._essais = n;
+      const src = tile.src;
+      setTimeout(() => { if (tile.isConnected) { tile.src = ''; tile.src = src; } }, [1000, 3000, 8000][n - 1]);
+    });
+    return couche;
+  }
   // Ajoute les fonds et le sélecteur à une carte Leaflet ; le dernier fond choisi est retenu sur l'appareil
   function ajouter(L, map) {
     const couches = {};
-    liste.forEach(f => { couches[f.nom] = L.tileLayer(f.url, f.opt); });
+    liste.forEach(f => { couches[f.nom] = relancer(L.tileLayer(f.url, f.opt)); });
     let choix = null;
     try { choix = localStorage.getItem(KEY); } catch (e) {}
     (couches[choix] || couches['Plan IGN']).addTo(map);
