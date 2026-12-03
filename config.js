@@ -47,7 +47,7 @@ window.SMPM_FONDS = (() => {
       if (n > 3 || !navigator.onLine) return;
       tile._essais = n;
       const src = tile.src;
-      setTimeout(() => { if (tile.isConnected) { tile.src = ''; tile.src = src; } }, [1000, 3000, 8000][n - 1]);
+      setTimeout(() => { if (tile.isConnected) tile.src = src; }, [1000, 3000, 8000][n - 1]);
     });
     return couche;
   }
