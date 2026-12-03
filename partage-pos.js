@@ -11,7 +11,7 @@
 
   const KEY_ACTIF = 'smpm_partage_pos';      // partage démarré sur cet appareil : état suivi en continu
   const KEY_REGLE = 'smpm_partage_traccar';  // Traccar déjà réglé : on ne remontre pas toutes les explications
-  const ETAT_MS = 30000, LISTE_MS = 20000;
+  const ETAT_MS = 20000, LISTE_MS = 15000;
   const VERT_MS = 2 * 60000, ORANGE_MS = 7 * 60000;
   const COUL = { vert: '#2a9d3a', orange: '#f08c00', gris: '#8a8f98' };
   const URL_ANDROID = 'https://play.google.com/store/apps/details?id=org.traccar.client';
@@ -126,7 +126,7 @@
     if (!b) {
       b = h('div', { id: 'partage-bandeau', class: 'partage-bandeau', role: 'status' },
         h('span', { class: 'partage-dot' }),
-        h('span', { class: 'partage-txt' }, h('strong', { text: 'Partage de localisation en cours' }), h('span', { class: 'partage-age' })),
+        h('span', { class: 'partage-txt', onclick: () => { if (b.classList.contains('partage-alerte')) aideTampon(); } }, h('strong', { text: 'Partage de localisation en cours' }), h('span', { class: 'partage-age' })),
         h('button', { type: 'button', class: 'partage-stop', text: 'Arrêter', onclick: arreter }));
       document.body.append(b);
       document.body.classList.add('partage-on');
@@ -136,12 +136,30 @@
     // Diagnostic : Traccar envoie, mais une position plus ancienne que la dernière (mémoire tampon de Traccar)
     const recu = S.moi && S.moi.recu ? Date.parse(S.moi.recu) : 0, recuPos = S.moi && S.moi.recuPos ? Date.parse(S.moi.recuPos) : 0;
     const vieux = recu && recuPos && (!t || recuPos < t) && Date.now() - recu < ORANGE_MS;
-    const hm = d => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    b.classList.toggle('partage-alerte', !!vieux);
     b.querySelector('.partage-age').textContent = vieux
-      ? `Traccar renvoie une ancienne position (${hm(recuPos)}) : désactivez « Mise en tampon hors ligne »`
+      ? `Traccar bloqué sur une position ${quand(recuPos)} · touchez ici pour corriger`
       : t ? `Dernière position ${age(t)}` + (S.moi.batt != null ? ` · 🔋 ${S.moi.batt} %` : '')
       : recu ? 'Traccar envoie, position en attente…' : 'En attente de Traccar : activez son Service';
     b.title = recu ? `Dernier envoi reçu de Traccar ${age(recu)}` : 'Aucun envoi reçu de Traccar';
+  }
+
+  // « 11:42 » aujourd'hui, « du 02/12 à 11:42 » sinon
+  function quand(d) {
+    const x = new Date(d), hm = x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return x.toDateString() === new Date().toDateString() ? `de ${hm}` : `du ${x.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${hm}`;
+  }
+
+  // Traccar renvoie en boucle une vieille position gardée en mémoire tampon : le serveur l'écarte, la carte n'avance plus
+  function aideTampon() {
+    const recuPos = S.moi && S.moi.recuPos ? Date.parse(S.moi.recuPos) : 0;
+    fenetre(h('h3', { text: 'Position bloquée' }),
+      h('p', { class: 'small', text: `Traccar Client envoie bien, mais toujours la même position ${recuPos ? quand(recuPos) : 'ancienne'}, gardée en mémoire tampon. Le serveur l’écarte car elle est plus ancienne que la dernière reçue : votre pastille ne bouge plus.` }),
+      h('ol', { class: 'partage-etapes' },
+        h('li', {}, 'Ouvrez ', h('strong', { text: 'Traccar Client' }), ', ', h('strong', { text: 'Paramètres avancés' }), ' : désactivez ', h('strong', { text: 'Mise en tampon hors ligne' }), '.'),
+        h('li', {}, 'Désactivez puis réactivez le ', h('strong', { text: 'Service' }), '.'),
+        h('li', {}, 'Si la position reste bloquée : touchez ', h('strong', { text: 'Reconfigurer Traccar' }), ' ci-dessous (réglages corrigés automatiquement).')),
+      h('button', { type: 'button', class: 'pill partage-go', text: 'Reconfigurer Traccar', onclick: () => reglages(false) }));
   }
 
   // Boutons « Partager ma position » (rubrique, accueil intervention, carte)
@@ -324,7 +342,7 @@
     if (peutVoir() || actif()) lire();
   }
 
-  // Relecture : toutes les 20 s carte affichée (si l'on peut voir), toutes les 30 s pendant son partage
+  // Relecture : toutes les 15 s carte affichée (si l'on peut voir), toutes les 20 s pendant son partage
   setInterval(() => {
     if (!connecte() || document.visibilityState !== 'visible') { bandeau(); return; }
     const dt = Date.now() - S.lu;

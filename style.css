@@ -2559,6 +2559,9 @@ a.rh-logout { text-decoration: none; }
 .partage-bandeau { font-size: .8rem; line-height: 1.2; }
 .partage-bandeau strong { font-size: .82rem; white-space: nowrap; }
 .partage-age { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.partage-alerte .partage-dot { background: #f08c00 !important; }
+.partage-alerte .partage-txt { cursor: pointer; }
+.partage-alerte .partage-age { white-space: normal; color: #ffd27a; opacity: 1; }
 .partage-stop { padding: 5px 10px; font-size: .8rem; }
 body.partage-on { padding-bottom: 64px; }
 
