@@ -6,6 +6,8 @@
 //   neige-manoeuvre   : durée et techniques (comptées en FMPA neige pour chaque présent), ou justification ;
 //   neige-interv      : interventions pendant la garde (si oui : formulaire de saisie d'intervention) ;
 //   neige-fermeture   : vérifie que les trois rubriques sont renseignées, puis ferme la garde.
+//   neige-conditions  : webcams du Mont Ventoux, conditions d'enneigement et indicateurs de nivologie
+//                       (neige-conditions.js, sources publiques, sans back-end) ;
 //   neige-toutes      : toutes les gardes de l'unité (CDS neige, CTD, administrateurs), filtres année / état.
 // Les étapes 2 à 5 n'apparaissent dans le menu que si le chef de poste a une garde ouverte.
 // Rappel push à 18h30 au chef de poste si la garde est incomplète ; encadrement prévenu le lendemain à 9h.
@@ -328,6 +330,7 @@
   function render() {
     const box = root();
     if (!box) return;
+    if (etape === 'conditions') { if (window.SMPM_NEIGE_COND) window.SMPM_NEIGE_COND.render(box); return; }
     if (!data) { box.innerHTML = ''; return; }
     const mien = maGarde();
     const p = mien;   // bandeau et étapes : uniquement la garde du chef de poste (les autres sont dans la liste / Toutes les gardes)
@@ -518,9 +521,10 @@
 
   function open(page) {
     etape = String(page || 'neige-ouverture').replace(/^neige-/, '') || 'ouverture';
-    if (etape !== 'toutes' && !ETAPES.some(e => e.id === etape)) etape = 'ouverture';
+    if (etape !== 'toutes' && etape !== 'conditions' && !ETAPES.some(e => e.id === etape)) etape = 'ouverture';
     msg = ''; editMan = -1;
     Object.keys(brouillon).forEach(x => delete brouillon[x]);
+    if (etape === 'conditions') { const st = $('#neige-state'); if (st) st.textContent = ''; render(); return; }
     render();
     load();
   }

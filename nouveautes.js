@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 275, titre: 'NEIGE : webcams et conditions du Ventoux', texte: 'Nouvelle sous-rubrique « Webcams & conditions » dans Gardes postées NEIGE : webcams du Mont Serein en direct, enneigement, vent, iso 0 °C et indicateurs de nivologie au Mont Serein et au sommet.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 271, titre: 'Partage de position : positions plus fraîches', texte: 'La carte se met à jour plus souvent. Si Traccar reste bloqué sur une ancienne position, le bandeau le signale : touchez-le pour savoir comment le débloquer.', pour: ['tous'] },
     { v: 270, titre: 'Partage de position : liseré blanc', texte: 'Le tracé rouge du chemin parcouru est bordé d’un liseré blanc, pour mieux le voir sur tous les fonds de carte.', pour: ['tous'] },
     { v: 269, titre: 'Partage de position : tracé en rouge', texte: 'Le chemin parcouru par les agents est désormais tracé en rouge plein sur la carte, plus visible que l’ancien pointillé vert.', pour: ['tous'] },
