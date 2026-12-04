@@ -357,6 +357,18 @@
     return l.length ? sum(l, x => x.s) / sum(l, x => x.n) : null;
   };
 
+  // Détail des longueurs de corde d'un agent, saisie par saisie, pour repérer une erreur
+  function detailCorde(a) {
+    const L = (a.r || []).filter(x => x[1]).sort((x, y) => (x[0] < y[0] ? 1 : -1));
+    if (!L.length) return '';
+    const nb = {};
+    L.forEach(x => { nb[x[0]] = (nb[x[0]] || 0) + 1; });
+    return `<details class="dash-agent-corde"><summary>Détail de la corde parcourue (${n0(L.length)} ligne${L.length > 1 ? 's' : ''})</summary>
+      <div class="dash-tbl-wrap"><table class="dash-tbl"><thead><tr><th>Date</th><th>Origine</th><th class="num">Mètres</th></tr></thead>
+      <tbody>${L.map(x => `<tr><td>${esc(fmtDate(x[0]))}${nb[x[0]] > 1 ? ' <span class="pastille moyen">même date</span>' : ''}</td><td>${x[3] === 'H' ? 'Heures FMPA' : 'Saisie des thèmes'}</td><td class="num">${n0(x[1])} m</td></tr>`).join('')}
+      <tr class="dash-agent-somme"><td colspan="2">Total depuis le début</td><td class="num">${n0(sum(L, x => x[1]))} m</td></tr></tbody></table></div></details>`;
+  }
+
   function vueLivrets(D, r, rp) {
     const LV = D.livrets;
     const e = erreurJeu('Livrets', LV); if (e) return e;
@@ -474,7 +486,7 @@
       return `<h3>${esc(titre)}</h3>${b.sorties || Object.keys(b.notes).length ? kpis(kpisRessenti(b, '')) : vide('Aucune saisie.')}`;
     };
     const ressenti = a.r ? `<div class="dash-agent-r">${bloc('Corde et ressenti depuis le début', null)}${bloc(`Corde et ressenti · ${r.lib}`, r)}
-      <p class="muted small">D’après les saisies validées dans le livret.</p></div>` : '<p class="muted small">Corde et ressenti : livret pas encore relu par le serveur.</p>';
+      ${detailCorde(a)}<p class="muted small">D’après les saisies validées dans le livret.</p></div>` : '<p class="muted small">Corde et ressenti : livret pas encore relu par le serveur.</p>';
     d.innerHTML = tete + ressenti + corps;
     if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
   }

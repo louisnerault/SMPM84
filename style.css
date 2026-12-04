@@ -2394,6 +2394,8 @@ button.dash-agent { background: none; border: 0; padding: 0; margin: 0; width: a
 .dash-agent-tete p { margin: 2px 0 0; }
 .dash-agent-x { width: 40px; min-height: 40px; padding: 0; margin: 0; border-radius: 10px; background: none; border: 1px solid var(--line); color: var(--ink); font-size: 1.4rem; line-height: 1; }
 .dash-agent-total { margin: 12px 0 8px; }
+.dash-agent-corde { margin: 12px 0 4px; }
+.dash-agent-corde summary { cursor: pointer; font-weight: 600; color: var(--primary); padding: 6px 0; }
 .dash-agent-r h3 { margin: 12px 0 6px; font-size: .95rem; }
 .dash-agent-r .dash-kpis { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin: 0; }
 .dash-agent-cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 6px; }
