@@ -187,7 +187,7 @@
       const pers = S.personnes || {};
       const noms = Object.keys(pers);
       if (noms.some(n => typeof pers[n].imp3 === 'boolean')) {
-        return noms.filter(n => pers[n].imp3 && pers[n].actif !== false);
+        return noms.filter(n => pers[n].imp3 && pers[n].actif !== false && !pers[n].alias);
       }
       const ann = store.getJSON('smpm_annuaire');
       const list = (ann && ann.personnes) || [];
@@ -1191,7 +1191,9 @@
 
       const rows = it.rows.map((label, i) => {
         const p = personOf(label);
-        return { i, label: label.trim(), p, actif: !p || p.actif !== false, secteur: p ? p.secteur : '', q: qualifsOf(label, p) };
+        // ancienne orthographe d'un nom corrigé : la ligne porte le nom de la liste du personnel
+        const nom = (p && p.nom) || label.trim();
+        return { i, label: nom, p, ancien: !!(p && p.alias), actif: !p || p.actif !== false, secteur: p ? p.secteur : '', q: qualifsOf(nom, p) };
       });
 
       // barre d'outils : recherche + filtres
@@ -1230,7 +1232,9 @@
 
       // Personnel inactif retiré de la liste, sauf s'il est déjà coché (FMPA enregistrée)
       const initial = gridValue(it);
-      const shown = rows.filter(r => r.actif || initial[r.i]);
+      // une seule ligne par personne si le formulaire contient les deux orthographes (sauf ligne déjà cochée)
+      const doublon = r => r.ancien && rows.some(x => x !== r && x.label === r.label && (!x.ancien || x.i < r.i));
+      const shown = rows.filter(r => initial[r.i] || (r.actif && !doublon(r)));
       const list = el('ul', { class: 'grid-list' }, ...shown.map(mkRow));
       wrap.append(list);
       const inactList = null;
@@ -1571,7 +1575,7 @@
           const r = norm(row).replace(/\s+/g, ' ');
           return r === cu || r.startsWith(cu + ' ') || r.endsWith(' ' + cu) || cu.startsWith(r + ' ') || cu.endsWith(' ' + r);
         };
-        const coche = pres.some(it => gridValue(it).some((v, i) => [].concat(v || []).length && same(it.rows[i])));
+        const coche = pres.some(it => gridValue(it).some((v, i) => [].concat(v || []).length && same((personOf(it.rows[i]) || {}).nom || it.rows[i])));
         if (!coche) {
           const m = `Le chef d'unité responsable (${S.answers[cuIt.id]}) doit faire partie des personnes cochées.`;
           errors.push([cuIt, m]);
