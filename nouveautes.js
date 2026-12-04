@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 279, titre: 'Aisance en graphique', texte: 'Tableau de bord › Livrets : dans les listes, l’aisance de chaque spécialiste s’affiche en cinq barres colorées (vert à partir de 4, orange à partir de 3, rouge en dessous).', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 278, titre: 'Détail de la corde parcourue', texte: 'Tableau de bord › Livrets : dans la fiche d’un spécialiste, « Détail de la corde parcourue » liste chaque longueur avec sa date et son origine.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 277, titre: 'Noms corrigés reconnus', texte: 'Dans les listes de présence, les personnes dont le nom a été corrigé apparaissent avec la bonne orthographe, avec leur prénom et leur secteur.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 275, titre: 'NEIGE : webcams et conditions du Ventoux', texte: 'Nouvelle sous-rubrique « Webcams & conditions » dans Gardes postées NEIGE : webcams du Mont Serein en direct, enneigement, vent, iso 0 °C et indicateurs de nivologie au Mont Serein et au sommet.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },

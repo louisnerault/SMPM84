@@ -2396,6 +2396,17 @@ button.dash-agent { background: none; border: 0; padding: 0; margin: 0; width: a
 .dash-agent-total { margin: 12px 0 8px; }
 .dash-agent-corde { margin: 12px 0 4px; }
 .dash-agent-corde summary { cursor: pointer; font-weight: 600; color: var(--primary); padding: 6px 0; }
+.dash-ai { display: inline-flex; align-items: flex-end; gap: 6px; --c: var(--ok); }
+.dash-ai.moyen { --c: var(--warn); }
+.dash-ai.faible { --c: var(--danger); }
+.dash-ai-b { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; }
+.dash-ai-b i { width: 7px; border-radius: 2px; background: linear-gradient(to right, var(--c) var(--p), var(--line) var(--p)); }
+.dash-ai-b i:nth-child(1) { height: 6px; }
+.dash-ai-b i:nth-child(2) { height: 9px; }
+.dash-ai-b i:nth-child(3) { height: 12px; }
+.dash-ai-b i:nth-child(4) { height: 15px; }
+.dash-ai-b i:nth-child(5) { height: 18px; }
+.dash-ai small { min-width: 1.8em; font-size: .78rem; color: var(--muted); text-align: right; }
 .dash-agent-r h3 { margin: 12px 0 6px; font-size: .95rem; }
 .dash-agent-r .dash-kpis { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin: 0; }
 .dash-agent-cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 6px; }

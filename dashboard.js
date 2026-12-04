@@ -369,6 +369,13 @@
       <tr class="dash-agent-somme"><td colspan="2">Total depuis le début</td><td class="num">${n0(sum(L, x => x[1]))} m</td></tr></tbody></table></div></details>`;
   }
 
+  // Aisance moyenne (1 à 5) : cinq barres remplies et colorées selon la note
+  function jaugeAisance(v) {
+    const niv = v >= 4 ? 'bon' : v >= 3 ? 'moyen' : 'faible';
+    const barres = [0, 1, 2, 3, 4].map(i => `<i style="--p:${Math.round(Math.max(0, Math.min(1, v - i)) * 100)}%"></i>`).join('');
+    return `<span class="dash-ai ${niv}" role="img" aria-label="Aisance ${n1(v)} sur 5" title="Aisance ${n1(v)} sur 5"><span class="dash-ai-b">${barres}</span><small>${n1(v)}</small></span>`;
+  }
+
   function vueLivrets(D, r, rp) {
     const LV = D.livrets;
     const e = erreurJeu('Livrets', LV); if (e) return e;
@@ -426,7 +433,7 @@
       { t: 'Heures SMPM', f: x => fmtH(x.h), cls: 'num' }, { t: 'Quota', f: x => (x.q ? fmtH(x.q) : '—'), cls: 'num' },
       { t: 'Avancement', f: x => `<span class="pastille ${x.p >= 100 ? 'bon' : x.p >= 50 ? 'moyen' : 'faible'}">${pct(x.p)}</span>`, cls: 'num' },
       { t: 'Parcours corde', f: x => (x.a.r ? `${n0(x.b.sorties)} · ${n0(x.b.metres)} m` : '—'), cls: 'num' },
-      { t: 'Aisance', f: x => (x.ai == null ? '—' : n1(x.ai)), cls: 'num' },
+      { t: 'Aisance', f: x => (x.ai == null ? '—' : jaugeAisance(x.ai)), cls: 'num' },
     ];
     html.push(tableau('Spécialistes sous 50 % du quota', cols, avecQ.filter(x => x.p < 50).sort((a, b) => a.p - b.p), { ouvert: false }));
     html.push(tableau('Tous les livrets', cols, lignes.slice().sort((a, b) => (a.p ?? 999) - (b.p ?? 999))));
