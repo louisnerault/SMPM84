@@ -334,6 +334,29 @@
   const binsPct = [['< 25 %', 0, 25], ['25 à 50 %', 25, 50], ['50 à 75 %', 50, 75], ['75 à 100 %', 75, 100], ['≥ 100 %', 100, 1e9]];
   const couleursPct = ['var(--q1)', 'var(--q2)', 'var(--q3)', 'var(--q4)', 'var(--q5)'];
 
+  // Corde parcourue et ressentis (a.r : [[date, mètres, { question: note }]]), sur une période ou depuis le début
+  function bilanRessenti(agents, r) {
+    const b = { sorties: 0, metres: 0, notes: {} };
+    agents.forEach(a => (a.r || []).forEach(([d, m, n]) => {
+      if (r && (d < r.du || d > r.au)) return;
+      if (m) { b.sorties++; b.metres += m; }
+      Object.keys(n || {}).forEach(q => { const x = b.notes[q] || (b.notes[q] = { s: 0, n: 0, max: 5 }); x.s += n[q]; x.n++; x.max = Math.max(x.max, n[q]); });
+    }));
+    return b;
+  }
+  const estAisance = q => /aisance/i.test(q);
+  const libNote = q => (/appr[eé]ciation/i.test(q) ? 'Appréciation des FMPA' : q.replace(/[\s:?*]+$/, ''));
+  const noteMoy = x => `${n1(x.s / x.n)} <small>/ ${x.max}</small>`;
+  const kpisRessenti = (b, sous) => [
+    kpi('Parcours sur corde', n0(b.sorties), sous),
+    kpi('Corde parcourue', `${n0(b.metres)} <small>m</small>`, b.sorties ? `${n0(b.metres / b.sorties)} m par parcours` : sous),
+    ...Object.keys(b.notes).sort().map(q => kpi(libNote(q), noteMoy(b.notes[q]), `moyenne de ${n0(b.notes[q].n)} réponse${b.notes[q].n > 1 ? 's' : ''}`)),
+  ];
+  const aisanceMoy = b => {
+    const l = Object.keys(b.notes).filter(estAisance).map(q => b.notes[q]);
+    return l.length ? sum(l, x => x.s) / sum(l, x => x.n) : null;
+  };
+
   function vueLivrets(D, r, rp) {
     const LV = D.livrets;
     const e = erreurJeu('Livrets', LV); if (e) return e;
@@ -342,7 +365,8 @@
     const lignes = A.map(a => {
       const h = heuresLivret(a, r, SMPM_SECT), hp = heuresLivret(a, rp, SMPM_SECT);
       const q = ((a.quotas || {}).SMPM || {}).quota * f || 0;
-      return { a, h, hp, q, p: q ? h / q * 100 : null };
+      const b = bilanRessenti([a], r);
+      return { a, h, hp, q, p: q ? h / q * 100 : null, b, ai: aisanceMoy(b) };
     });
     const avecQ = lignes.filter(x => x.q);
     const atteint = avecQ.filter(x => x.p >= 100).length;
@@ -374,6 +398,10 @@
       kpi('Avancement médian du quota', pct(median(avecQ.map(x => x.p))), 'heures SMPM / quota personnel'),
       crit.length ? kpi(`Validation annuelle ${y} complète`, pct(A.length ? complets / A.length * 100 : null), `${n0(complets)} sur ${n0(A.length)} : tous les critères requis validés`) : '',
     ])];
+    if (A.some(a => a.r)) {
+      const b = bilanRessenti(A, r);
+      html.push(titreGroupe(`Corde et ressenti en FMPA · ${r.lib}`), kpis(kpisRessenti(b, A.length ? `${n1(b.sorties / A.length)} par spécialiste` : '')));
+    }
     html.push(grille([
       carteHtml('Avancement du quota SMPM', barres(binsPct.map(([l, a, b], i) => ({ l, v: avecQ.filter(x => x.p >= a && x.p < b).length, c: couleursPct[i] })), { tri: false, autres: false, zero: true }), { sous: 'Nombre de spécialistes par tranche (heures CENTRE + NORD + SUD / quota)' }),
       carteHtml('Quota atteint par secteur', barres(parSecteur, { fmt: pct, max: 100, tri: false, zero: true })),
@@ -385,6 +413,8 @@
       { t: 'Spécialiste', f: x => `<button type="button" class="dash-agent" data-agent="${LV.agents.indexOf(x.a)}" title="Détail des heures">${esc(`${x.a.n} ${x.a.p}`)}</button>` }, { t: 'Secteur', f: x => esc(NOM_SECTEUR[x.a.s] || x.a.s || '—') },
       { t: 'Heures SMPM', f: x => fmtH(x.h), cls: 'num' }, { t: 'Quota', f: x => (x.q ? fmtH(x.q) : '—'), cls: 'num' },
       { t: 'Avancement', f: x => `<span class="pastille ${x.p >= 100 ? 'bon' : x.p >= 50 ? 'moyen' : 'faible'}">${pct(x.p)}</span>`, cls: 'num' },
+      { t: 'Parcours corde', f: x => (x.a.r ? `${n0(x.b.sorties)} · ${n0(x.b.metres)} m` : '—'), cls: 'num' },
+      { t: 'Aisance', f: x => (x.ai == null ? '—' : n1(x.ai)), cls: 'num' },
     ];
     html.push(tableau('Spécialistes sous 50 % du quota', cols, avecQ.filter(x => x.p < 50).sort((a, b) => a.p - b.p), { ouvert: false }));
     html.push(tableau('Tous les livrets', cols, lignes.slice().sort((a, b) => (a.p ?? 999) - (b.p ?? 999))));
@@ -439,7 +469,13 @@
           <tbody>${L.map(x => `<tr><td>${esc(fmtDate(x.d))}</td><td>${esc(compteurDe(x.s) === 'SMPM' ? `SMPM ${NOM_SECTEUR[x.s] || x.s}` : (NOM_SECTEUR[x.s] || x.s || '—'))}</td><td>${esc(x.l || '—')}</td><td>${esc(x.cu || '—')}</td><td>${x.pos === 'R' ? 'Repos' : 'TT'}</td><td class="num">${fmtH(x.h)}</td></tr>`).join('')}
           <tr class="dash-agent-somme"><td colspan="5">Total</td><td class="num">${fmtH(total)}</td></tr></tbody></table></div>` : vide('Aucune FMPA sur la période.'));
     }
-    d.innerHTML = tete + corps;
+    const bloc = (titre, p) => {
+      const b = bilanRessenti([a], p);
+      return `<h3>${esc(titre)}</h3>${b.sorties || Object.keys(b.notes).length ? kpis(kpisRessenti(b, '')) : vide('Aucune saisie.')}`;
+    };
+    const ressenti = a.r ? `<div class="dash-agent-r">${bloc('Corde et ressenti depuis le début', null)}${bloc(`Corde et ressenti · ${r.lib}`, r)}
+      <p class="muted small">D’après les saisies validées dans le livret.</p></div>` : '<p class="muted small">Corde et ressenti : livret pas encore relu par le serveur.</p>';
+    d.innerHTML = tete + ressenti + corps;
     if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
   }
 
