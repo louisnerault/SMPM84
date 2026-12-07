@@ -1020,14 +1020,30 @@
           const c = data[0];
           if (!c) { say('Aucune commune française à ce point : choisissez le département et la commune.'); return; }
           const dep = c.departement || {};
-          const missed = [];
-          its.forEach(it => {
-            const isDept = DEPT_RE.test(it.title) && !COMMUNE_RE.test(it.title);
-            const v = isDept ? matchChoice(it, dep.nom || '', dep.code) : matchChoice(it, c.nom, null);
-            if (v) { setAnswer(it, v); rerenderItem(it); } else missed.push(isDept ? 'département' : 'commune');
+          const missed = new Set();
+          const fill = (it, v) => { setAnswer(it, v); rerenderItem(it); };
+          // 1) Département : choix du formulaire, sinon réponse « Autre » (ex. VAR)
+          its.filter(it => DEPT_RE.test(it.title) && !COMMUNE_RE.test(it.title)).forEach(it => {
+            const v = matchChoice(it, dep.nom || '', dep.code);
+            if (v) fill(it, v);
+            else if (it.other && dep.nom) fill(it, dep.nom.toUpperCase());
+            else missed.add('le département');
           });
+          // 2) Commune : seulement dans les rubriques affichées pour ce département ;
+          //    commune absente de la liste -> réponse « Autre » (ou champ texte) avec le nom proposé
+          const vis = path();
+          const comm = S.def.sections.filter((sec, i) => vis.includes(i)).flatMap(sec => sec.items)
+            .filter(it => COMMUNE_RE.test(it.title) && !isGpsItem(it) && (it.choices || it.type === 'text'));
+          let done = 0;
+          comm.forEach(it => {
+            const v = it.choices ? matchChoice(it, c.nom, null) : null;
+            if (v) { fill(it, v); done++; }
+            else if (!it.choices || it.other) { fill(it, c.nom); done++; }
+          });
+          if (!done) missed.add('la commune');
           say(`${c.nom} (${dep.nom || ''}${dep.code ? ' ' + dep.code : ''})` +
-            (missed.length ? ` — absent de la liste du formulaire : choisissez ${missed.join(' et ')} à la main.` : ' : département et commune remplis.'));
+            (missed.size ? ` — absent de la liste du formulaire : choisissez ${[...missed].join(' et ')} à la main.`
+              : ' : département et commune remplis.'));
         } catch (e) {
           if (seq === placeSeq) { busy(false); say('Commune introuvable (réseau) : choisissez le département et la commune.'); }
         } finally {
