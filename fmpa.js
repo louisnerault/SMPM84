@@ -346,14 +346,36 @@
         let next = secs[i].next;
         secs[i].items.forEach(it => {
           if (!it.choices) return;
-          const c = it.choices.find(ch => ch.v === S.answers[it.id]);
+          const a = S.answers[it.id];
+          const c = it.choices.find(ch => ch.v === a);
           if (c && c.go !== null) next = c.go;
+          else if (!c && it.other && typeof a === 'string' && a.trim()) {
+            const o = otherGo(it);
+            if (o !== null) next = o;
+          }
         });
         if (next === 'next') i += 1;
         else if (typeof next === 'number') i = next;
         else break;            // 'submit' ou 'restart'
       }
       return seen;
+    }
+
+    // Réponse « Autre » à une question qui oriente vers des rubriques (ex. département VAR) :
+    // le Google Form ne donne pas sa destination ; on saute les rubriques propres aux choix
+    // (COMMUNES VAUCLUSE, COMMUNES GARD…) et on reprend là où elles mènent (ex. SECOURS).
+    function otherGo(it) {
+      const secs = S.def.sections;
+      const T = [...new Set(it.choices.map(c => c.go).filter(g => typeof g === 'number'))];
+      if (!T.length) return null;
+      for (const t of T) {
+        const n = secs[t] ? secs[t].next : 'next';
+        const r = n === 'next' ? t + 1 : n;
+        if (typeof r === 'number' && !T.includes(r)) return r < secs.length ? r : 'submit';
+        if (r === 'submit') return 'submit';
+      }
+      const m = Math.max(...T) + 1;
+      return m < secs.length ? m : 'submit';
     }
 
     function updateSections() {
@@ -1023,10 +1045,11 @@
           const missed = new Set();
           const fill = (it, v) => { setAnswer(it, v); rerenderItem(it); };
           // 1) Département : choix du formulaire, sinon réponse « Autre » (ex. VAR)
+          const deptOther = [];
           its.filter(it => DEPT_RE.test(it.title) && !COMMUNE_RE.test(it.title)).forEach(it => {
             const v = matchChoice(it, dep.nom || '', dep.code);
             if (v) fill(it, v);
-            else if (it.other && dep.nom) fill(it, dep.nom.toUpperCase());
+            else if (it.other && dep.nom) { fill(it, dep.nom.toUpperCase()); deptOther.push(it); }
             else missed.add('le département');
           });
           // 2) Commune : seulement dans les rubriques affichées pour ce département ;
@@ -1040,6 +1063,12 @@
             if (v) { fill(it, v); done++; }
             else if (!it.choices || it.other) { fill(it, c.nom); done++; }
           });
+          // Département hors liste : pas de liste de communes à remplir -> la commune est gardée
+          // avec le département dans la réponse « Autre » (ex. « VAR - Solliès-Toucas »)
+          if (!done && deptOther.length) {
+            deptOther.forEach(it => fill(it, `${dep.nom.toUpperCase()} - ${c.nom}`));
+            done++;
+          }
           if (!done) missed.add('la commune');
           say(`${c.nom} (${dep.nom || ''}${dep.code ? ' ' + dep.code : ''})` +
             (missed.size ? ` — absent de la liste du formulaire : choisissez ${[...missed].join(' et ')} à la main.`
