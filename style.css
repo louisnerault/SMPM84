@@ -2199,7 +2199,11 @@ body.doc-ouvert { overflow: hidden; }
 .val-liste li { padding: 2px 0; }
 .pastille.neutre { background: color-mix(in srgb, var(--neutral) 25%, transparent); }
 .dash-agent-val ul { margin: 0; padding: 0; list-style: none; }
-.dash-agent-val li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.dash-agent-val li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 4px 5px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.dash-val-lib { min-width: 0; }
+.dash-val-d { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.dash-val-d .pastille { white-space: nowrap; }
+.dash-eval-info:empty { display: none; }
 .dash-agent-val h3 { margin: 12px 0 6px; font-size: .95rem; }
 /* carte de chaleur */
 .heat { display: grid; grid-template-columns: 34px repeat(6, minmax(0, 1fr)); gap: 3px; margin-top: 8px; font-size: .72rem; }
@@ -3143,9 +3147,4 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 .ngc-avert { margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
 .ngc-liens { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 
-/* Tableau de bord : évaluations GNR (PDF) dans la fiche d'un spécialiste */
-.dash-agent-evals h3 { margin: 12px 0 6px; font-size: .95rem; }
-.dash-evals { margin: 0; padding: 0; list-style: none; }
-.dash-evals li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
-.dash-evals li strong { min-width: 3.2em; }
 .dash-eval-pdf { margin: 0; }
