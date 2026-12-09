@@ -376,6 +376,24 @@
     return `<span class="dash-ai ${niv}" role="img" aria-label="Aisance ${n1(v)} sur 5" title="Aisance ${n1(v)} sur 5"><span class="dash-ai-b">${barres}</span><small>${n1(v)}</small></span>`;
   }
 
+  // Liste des spécialistes d'un état de validation (validé, non validé, non effectué), noms cliquables
+  function listeVal(titre, cls, L, LV) {
+    const tri = L.slice().sort((a, b) => `${a.n} ${a.p}`.localeCompare(`${b.n} ${b.p}`, 'fr'));
+    return `<div class="val-liste"><h4><span class="pastille ${cls}">${esc(titre)} · ${n0(L.length)}</span></h4>${tri.length ? `<ul>${tri.map(a => `<li><button type="button" class="dash-agent" data-agent="${LV.agents.indexOf(a)}" title="Détail du spécialiste">${esc(`${a.n} ${a.p}`)}</button> <small class="muted">${esc(NOM_SECTEUR[a.s] || a.s || '')}</small></li>`).join('')}</ul>` : '<p class="muted small">Personne.</p>'}</div>`;
+  }
+
+  // Validations annuelles d'un agent pour l'année : état de chaque critère
+  function validationsAgent(a, LV, y) {
+    const crit = LV.criteres || [];
+    if (!crit.length) return '';
+    const v = (a.v || {})[y] || [];
+    const etats = crit.map((c, k) => (a.requis && a.requis[k] === false ? ['Non requis', 'neutre'] : v[k] === 'v' ? ['Validé', 'bon'] : v[k] === 'n' ? ['Non validé', 'faible'] : ['Non effectué', 'moyen']));
+    const req = crit.filter((_, k) => !(a.requis && a.requis[k] === false)).length;
+    const ok = etats.filter(e => e[0] === 'Validé').length;
+    return `<div class="dash-agent-val"><h3>Validations annuelles ${esc(y)} <span class="pastille ${req && ok === req ? 'bon' : 'faible'}">${n0(ok)} / ${n0(req)} requis validé${ok > 1 ? 's' : ''}</span></h3>
+      <ul>${crit.map((c, k) => `<li><span>${esc(c)}</span><span class="pastille ${etats[k][1]}">${etats[k][0]}</span></li>`).join('')}</ul></div>`;
+  }
+
   function vueLivrets(D, r, rp) {
     const LV = D.livrets;
     const e = erreurJeu('Livrets', LV); if (e) return e;
@@ -394,8 +412,9 @@
     // Validations annuelles : pour chaque critère requis, validé / non validé / non effectué
     const val = crit.map((c, k) => {
       const conc = A.filter(a => a.requis[k] !== false);
-      const st_ = conc.map(a => ((a.v || {})[y] || [])[k] || '');
-      return { c, v: st_.filter(s => s === 'v').length, n: st_.filter(s => s === 'n').length, x: st_.filter(s => !s).length };
+      const de = s => conc.filter(a => (((a.v || {})[y] || [])[k] || '') === s);
+      const lv = de('v'), ln = de('n'), lx = de('');
+      return { c, v: lv.length, n: ln.length, x: lx.length, lv, ln, lx };
     });
     const complets = A.filter(a => crit.length && crit.every((_, k) => a.requis[k] === false || ((a.v || {})[y] || [])[k] === 'v')).length;
     const spe = ['NEIGE', 'ISS', 'SSH', 'CAN'].map(S => {
@@ -426,7 +445,8 @@
       carteHtml('Quota atteint par secteur', barres(parSecteur, { fmt: pct, max: 100, tri: false, zero: true })),
       carteHtml('Heures SMPM inscrites par mois', colonnes(axe.keys.map(axe.lab), [{ nom: 'Heures', c: S1, vals: parMois }], { ref: { nom: 'N-1', vals: parMoisP } }), { large: true, sous: 'Somme des heures des livrets (secteurs CENTRE, NORD, SUD)' }),
       spe.length ? carteHtml('Quotas de spécialité atteints', barres(spe.map(x => ({ l: NOM_SECTEUR[x.S] || x.S, v: x.n ? x.ok / x.n * 100 : 0, s: `${x.ok} sur ${x.n} qualifiés`, tip: `${NOM_SECTEUR[x.S] || x.S} : ${x.ok} sur ${x.n} qualifiés` })), { fmt: pct, max: 100, tri: false, zero: true })) : '',
-      crit.length ? carteHtml(`Validations annuelles ${y}`, val.map(x => `<div class="val-crit"><p>${esc(x.c)}</p>${segments([{ l: 'Validé', v: x.v, c: BON }, { l: 'Non validé', v: x.n, c: MAUV }, { l: 'Non effectué', v: x.x, c: NEUTRE }])}</div>`).join(''), { large: true, sous: 'Parmi les spécialistes pour qui le critère est requis (selon leur niveau)' }) : '',
+      crit.length ? carteHtml(`Validations annuelles ${y}`, val.map(x => `<details class="val-crit"><summary><p>${esc(x.c)} <span class="val-voir">Voir la liste</span></p>${segments([{ l: 'Validé', v: x.v, c: BON }, { l: 'Non validé', v: x.n, c: MAUV }, { l: 'Non effectué', v: x.x, c: NEUTRE }])}</summary>
+        <div class="val-listes">${listeVal('Non validé', 'faible', x.ln, LV)}${listeVal('Non effectué', 'neutre', x.lx, LV)}${listeVal('Validé', 'bon', x.lv, LV)}</div></details>`).join(''), { large: true, sous: 'Parmi les spécialistes pour qui le critère est requis (selon leur niveau) · cliquer sur un critère pour voir qui a validé ou non' }) : '',
     ]));
     const cols = [
       { t: 'Spécialiste', f: x => `<button type="button" class="dash-agent" data-agent="${LV.agents.indexOf(x.a)}" title="Détail des heures">${esc(`${x.a.n} ${x.a.p}`)}</button>` }, { t: 'Secteur', f: x => esc(NOM_SECTEUR[x.a.s] || x.a.s || '—') },
@@ -494,7 +514,7 @@
     };
     const ressenti = a.r ? `<div class="dash-agent-r">${bloc('Corde et ressenti depuis le début', null)}${bloc(`Corde et ressenti · ${r.lib}`, r)}
       ${detailCorde(a)}<p class="muted small">D’après les saisies validées dans le livret.</p></div>` : '<p class="muted small">Corde et ressenti : livret pas encore relu par le serveur.</p>';
-    d.innerHTML = tete + ressenti + corps;
+    d.innerHTML = tete + validationsAgent(a, LV, String(r.annee)) + ressenti + corps;
     if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
   }
 

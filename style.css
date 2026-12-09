@@ -2188,6 +2188,19 @@ body.doc-ouvert { overflow: hidden; }
 .dseg-bar span { display: block; min-width: 3px; }
 .dseg-bar span.tip-on { filter: brightness(1.1); }
 .val-crit p { margin: 10px 0 0; font-size: .82rem; font-weight: 600; }
+.val-crit > summary { list-style: none; cursor: pointer; border-radius: 6px; }
+.val-crit > summary::-webkit-details-marker { display: none; }
+.val-crit > summary:hover p { color: var(--primary); }
+.val-voir { margin-left: 6px; font-weight: 500; font-size: .76rem; color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.val-crit[open] .val-voir { visibility: hidden; }
+.val-listes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 8px 0 4px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.val-liste h4 { margin: 0 0 6px; }
+.val-liste ul { margin: 0; padding: 0; list-style: none; font-size: .84rem; }
+.val-liste li { padding: 2px 0; }
+.pastille.neutre { background: color-mix(in srgb, var(--neutral) 25%, transparent); }
+.dash-agent-val ul { margin: 0; padding: 0; list-style: none; }
+.dash-agent-val li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.dash-agent-val h3 { margin: 12px 0 6px; font-size: .95rem; }
 /* carte de chaleur */
 .heat { display: grid; grid-template-columns: 34px repeat(6, minmax(0, 1fr)); gap: 3px; margin-top: 8px; font-size: .72rem; }
 .heat-h { text-align: center; color: var(--muted); }
