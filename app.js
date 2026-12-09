@@ -166,7 +166,7 @@
   // 120 s : certaines listes (toutes les FMPA, tableaux de bord…) sont longues à préparer par le serveur
   const API_TIMEOUT = 120000;
   const API_TIMEOUT_LONG = 120000;
-  const LONG_ACTIONS = /(_submit|_update|_create|_decide|^itv_list$|^itv_get$|^itv_form$|^update_me$|^login$|^verify_code$|^request_code$|^livret_pdf$|^bug_report$|^dash_data$)/;
+  const LONG_ACTIONS = /(_submit|_update|_create|_decide|^itv_list$|^itv_get$|^itv_form$|^update_me$|^login$|^verify_code$|^request_code$|^livret_pdf$|^dash_eval_pdf$|^dash_evals$|^bug_report$|^dash_data$)/;
 
   // ---------- barre de progression des requêtes ----------
   // Apps Script ne renvoie pas d'avancement : la barre progresse vite puis ralentit

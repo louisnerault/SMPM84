@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 283, titre: 'Évaluations GNR dans le tableau de bord', texte: 'Tableau de bord › Livrets : la fiche d’un spécialiste (toucher son nom) liste ses évaluations GNR par année ; un bouton ouvre le PDF.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 282, titre: 'Validations annuelles : qui a validé ?', texte: 'Tableau de bord › Livrets : cliquez sur un critère des validations annuelles pour voir la liste des spécialistes non validés, non effectués et validés. La fiche d’un spécialiste affiche aussi l’état de ses validations de l’année.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 279, titre: 'Aisance en graphique', texte: 'Tableau de bord › Livrets : dans les listes, l’aisance de chaque spécialiste s’affiche en cinq barres colorées (vert à partir de 4, orange à partir de 3, rouge en dessous).', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 278, titre: 'Détail de la corde parcourue', texte: 'Tableau de bord › Livrets : dans la fiche d’un spécialiste, « Détail de la corde parcourue » liste chaque longueur avec sa date et son origine.', pour: ['chef_section', 'ctd', 'admin'] },

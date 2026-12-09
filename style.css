@@ -3142,3 +3142,10 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 .ngc-indic li.ngc-moyen { border-left-color: #e07b00; }
 .ngc-avert { margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
 .ngc-liens { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+
+/* Tableau de bord : évaluations GNR (PDF) dans la fiche d'un spécialiste */
+.dash-agent-evals h3 { margin: 12px 0 6px; font-size: .95rem; }
+.dash-evals { margin: 0; padding: 0; list-style: none; }
+.dash-evals li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.dash-evals li strong { min-width: 3.2em; }
+.dash-eval-pdf { margin: 0; }

@@ -514,8 +514,59 @@
     };
     const ressenti = a.r ? `<div class="dash-agent-r">${bloc('Corde et ressenti depuis le début', null)}${bloc(`Corde et ressenti · ${r.lib}`, r)}
       ${detailCorde(a)}<p class="muted small">D’après les saisies validées dans le livret.</p></div>` : '<p class="muted small">Corde et ressenti : livret pas encore relu par le serveur.</p>';
-    d.innerHTML = tete + validationsAgent(a, LV, String(r.annee)) + ressenti + corps;
+    d.innerHTML = tete + validationsAgent(a, LV, String(r.annee)) + `<div class="dash-agent-evals"></div>` + ressenti + corps;
+    chargerEvals(a, d.querySelector('.dash-agent-evals'));
     if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
+  }
+
+  // ---------- Évaluations GNR (PDF du dossier de l'agent, lus par le serveur) ----------
+  const EVAL_LIB = { CORDE: 'Parcours technique', SITE: 'Équipement d’un site', AGRES: 'Mise en œuvre des agrès', MANOEUVRE: 'Commandement d’une manœuvre' };
+  const EVAL_ORDRE = ['CORDE', 'SITE', 'AGRES', 'MANOEUVRE'];
+  const evalsCache = {};
+  async function chargerEvals(a, el) {
+    if (!el) return;
+    const rendu = ev => {
+      const ans = Object.keys(ev || {}).filter(y => (ev[y] || []).length).sort().reverse();
+      el.innerHTML = `<h3>Évaluations GNR (PDF)</h3>` + (ans.length
+        ? `<ul class="dash-evals">${ans.map(y => `<li><strong>${esc(y)}</strong> ${ev[y].slice().sort((x, z) => EVAL_ORDRE.indexOf(x) - EVAL_ORDRE.indexOf(z)).map(t => `<button type="button" class="valid-pdf dash-eval-pdf" data-y="${esc(y)}" data-t="${esc(t)}">📄 ${esc(EVAL_LIB[t] || t)}</button>`).join(' ')}</li>`).join('')}</ul>`
+        : '<p class="muted small">Aucune évaluation PDF dans le dossier de ce spécialiste.</p>');
+      el.querySelectorAll('.dash-eval-pdf').forEach(b => b.addEventListener('click', () => ouvrirEvalPdf(a.id, b.dataset.y, b.dataset.t, b)));
+    };
+    if (!a.id) { el.innerHTML = '<h3>Évaluations GNR (PDF)</h3><p class="muted small">Indisponible : Dashboard.gs doit être mis à jour sur le serveur.</p>'; return; }
+    if (evalsCache[a.id]) return rendu(evalsCache[a.id]);
+    el.innerHTML = '<h3>Évaluations GNR (PDF)</h3><p class="muted small">Recherche des évaluations…</p>';
+    try {
+      const res = await app().api('dash_evals', { token: app().token(), id: a.id });
+      evalsCache[a.id] = res.evals || {};
+      if (el.isConnected) rendu(evalsCache[a.id]);
+    } catch (err) {
+      if (app().AUTH_ERRORS.includes(err.message)) return app().logout();
+      if (el.isConnected) el.innerHTML = `<h3>Évaluations GNR (PDF)</h3><p class="dash-err">${esc(err instanceof app().NetworkError ? 'Réseau indisponible : évaluations non consultables hors ligne.' : err.message)}</p>`;
+    }
+  }
+
+  async function ouvrirEvalPdf(id, y, type, btn) {
+    const win = window.open('', '_blank');
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Ouverture…';
+    try {
+      const res = await app().api('dash_eval_pdf', { token: app().token(), id, annee: y, type });
+      const bin = atob(res.data);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (win) win.location.href = url;
+      else { const l = document.createElement('a'); l.href = url; l.download = res.nom || `evaluation-${y}-${type}.pdf`; l.click(); }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      if (win) win.close();
+      if (app().AUTH_ERRORS.includes(err.message)) return app().logout();
+      alert(err instanceof app().NetworkError ? 'Réseau indisponible : évaluation non consultable hors ligne.' : err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
   }
 
   // ====================== Neige / Spéléo ======================
