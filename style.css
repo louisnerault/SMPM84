@@ -2204,6 +2204,7 @@ body.doc-ouvert { overflow: hidden; }
 .dash-val-d { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .dash-val-d .pastille { white-space: nowrap; }
 .dash-eval-info:empty { display: none; }
+.dash-agent-gfor h3 { margin: 12px 0 6px; font-size: .95rem; }
 .dash-agent-val h3 { margin: 12px 0 6px; font-size: .95rem; }
 /* carte de chaleur */
 .heat { display: grid; grid-template-columns: 34px repeat(6, minmax(0, 1fr)); gap: 3px; margin-top: 8px; font-size: .72rem; }

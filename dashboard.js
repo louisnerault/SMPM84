@@ -404,6 +404,10 @@
     return EVAL_TYPES[i] || '';
   }
 
+  // Heures GFOR (hors quotas) d'un agent sur une période : a.g = [[date, heures, détail]]
+  const gforDe = (a, r) => (a.g || []).filter(x => x[0] >= r.du && x[0] <= r.au);
+  const gforH = (a, r) => sum(gforDe(a, r), x => Number(x[1]) || 0);
+
   function vueLivrets(D, r, rp) {
     const LV = D.livrets;
     const e = erreurJeu('Livrets', LV); if (e) return e;
@@ -413,8 +417,9 @@
       const h = heuresLivret(a, r, SMPM_SECT), hp = heuresLivret(a, rp, SMPM_SECT);
       const q = ((a.quotas || {}).SMPM || {}).quota * f || 0;
       const b = bilanRessenti([a], r);
-      return { a, h, hp, q, p: q ? h / q * 100 : null, b, ai: aisanceMoy(b) };
+      return { a, h, hp, q, p: q ? h / q * 100 : null, b, ai: aisanceMoy(b), g: gforH(a, r) };
     });
+    const avecG = lignes.filter(x => x.g > 0);
     const avecQ = lignes.filter(x => x.q);
     const atteint = avecQ.filter(x => x.p >= 100).length;
     const y = String(r.annee);
@@ -444,6 +449,7 @@
       kpi('Quota SMPM atteint', pct(avecQ.length ? atteint / avecQ.length * 100 : null), `${n0(atteint)} spécialiste${atteint > 1 ? 's' : ''} sur ${n0(avecQ.length)}${f < 1 ? ' · quota proratisé à la période' : ''}`),
       kpi('Heures SMPM par spécialiste', A.length ? fmtH(sum(lignes, x => x.h) / A.length) : '—', `médiane ${fmtH(median(lignes.map(x => x.h)) || 0)}`, delta(sum(lignes, x => x.h), sum(lignes, x => x.hp))),
       kpi('Avancement médian du quota', pct(median(avecQ.map(x => x.p))), 'heures SMPM / quota personnel'),
+      avecG.length ? kpi('Heures GFOR', fmtH(sum(avecG, x => x.g)), `${n0(avecG.length)} spécialiste${avecG.length > 1 ? 's' : ''} · hors quotas`) : '',
       crit.length ? kpi(`Validation annuelle ${y} complète`, pct(A.length ? complets / A.length * 100 : null), `${n0(complets)} sur ${n0(A.length)} : tous les critères requis validés`) : '',
     ])];
     if (A.some(a => a.r)) {
@@ -464,7 +470,7 @@
       { t: 'Avancement', f: x => `<span class="pastille ${x.p >= 100 ? 'bon' : x.p >= 50 ? 'moyen' : 'faible'}">${pct(x.p)}</span>`, cls: 'num' },
       { t: 'Parcours corde', f: x => (x.a.r ? `${n0(x.b.sorties)} · ${n0(x.b.metres)} m` : '—'), cls: 'num' },
       { t: 'Aisance', f: x => (x.ai == null ? '—' : jaugeAisance(x.ai)), cls: 'num' },
-    ];
+    ].concat(avecG.length ? [{ t: 'GFOR', f: x => (x.g > 0 ? fmtH(x.g) : '—'), cls: 'num' }] : []);
     html.push(tableau('Spécialistes sous 50 % du quota', cols, avecQ.filter(x => x.p < 50).sort((a, b) => a.p - b.p), { ouvert: false }));
     html.push(tableau('Tous les livrets', cols, lignes.slice().sort((a, b) => (a.p ?? 999) - (b.p ?? 999))));
     return html.join('');
@@ -524,7 +530,11 @@
     };
     const ressenti = a.r ? `<div class="dash-agent-r">${bloc('Corde et ressenti depuis le début', null)}${bloc(`Corde et ressenti · ${r.lib}`, r)}
       ${detailCorde(a)}<p class="muted small">D’après les saisies validées dans le livret.</p></div>` : '<p class="muted small">Corde et ressenti : livret pas encore relu par le serveur.</p>';
-    d.innerHTML = tete + validationsAgent(a, LV, String(r.annee)) + ressenti + corps;
+    const G = gforDe(a, r).sort((x, z) => (x[0] < z[0] ? 1 : -1));
+    const gfor = G.length ? `<div class="dash-agent-gfor"><h3>Heures GFOR · ${esc(r.lib)} <span class="pastille neutre">${fmtH(sum(G, x => Number(x[1]) || 0))} · hors quotas</span></h3>
+      <div class="dash-tbl-wrap"><table class="dash-tbl"><thead><tr><th>Date</th><th>Détail</th><th class="num">Heures</th></tr></thead>
+      <tbody>${G.map(x => `<tr><td>${esc(fmtDate(x[0]))}</td><td>${esc(x[2] || '—')}</td><td class="num">${fmtH(Number(x[1]) || 0)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
+    d.innerHTML = tete + validationsAgent(a, LV, String(r.annee)) + gfor + ressenti + corps;
     chargerEvals(a, d, String(r.annee));
     if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
   }

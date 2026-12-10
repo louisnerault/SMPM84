@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 285, titre: 'Heures GFOR dans le tableau de bord', texte: 'Tableau de bord › Livrets : les heures GFOR apparaissent (total, colonne « GFOR » des listes) quand des spécialistes en ont ; leur fiche détaille les heures GFOR de la période.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 284, titre: 'Évaluations GNR dans le tableau de bord', texte: 'Tableau de bord › Livrets : dans la fiche d’un spécialiste (toucher son nom), un bouton « PDF » à côté de chaque validation annuelle ouvre l’évaluation GNR de l’année.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 282, titre: 'Validations annuelles : qui a validé ?', texte: 'Tableau de bord › Livrets : cliquez sur un critère des validations annuelles pour voir la liste des spécialistes non validés, non effectués et validés. La fiche d’un spécialiste affiche aussi l’état de ses validations de l’année.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 279, titre: 'Aisance en graphique', texte: 'Tableau de bord › Livrets : dans les listes, l’aisance de chaque spécialiste s’affiche en cinq barres colorées (vert à partir de 4, orange à partir de 3, rouge en dessous).', pour: ['chef_section', 'ctd', 'admin'] },
