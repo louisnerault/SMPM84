@@ -2604,6 +2604,10 @@ body.partage-on { padding-bottom: 64px; }
 .poi-orient a { display: flex; align-items: center; justify-content: center; }
 .poi-orient svg { transition: transform .15s linear; }
 .poi-orient.actif a { background: #ffe0b2; }
+.poi-orient a { position: relative; }
+.poi-orient-cad { position: absolute; right: 1px; bottom: 1px; line-height: 0; display: none; }
+.poi-orient.verrou .poi-orient-cad { display: block; }
+.poi-orient.libre a { background: #e3f2fd; }
 
 /* Accueil › Mes prochaines FMPA : flèche de détail */
 #livret-fmpa-list > li { position: relative; }

@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 286, titre: 'Carte : nord verrouillé', texte: 'La carte garde le nord en haut : le zoom à deux doigts ne la fait plus tourner et les points suivent correctement. Le bouton boussole (cadenas) débloque la rotation à deux doigts, puis l’orientation selon la boussole ; un troisième appui reverrouille le nord.', pour: ['tous'] },
     { v: 285, titre: 'Heures GFOR dans le tableau de bord', texte: 'Tableau de bord › Livrets : les heures GFOR apparaissent (total, colonne « GFOR » des listes) quand des spécialistes en ont ; leur fiche détaille les heures GFOR de la période.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 284, titre: 'Évaluations GNR dans le tableau de bord', texte: 'Tableau de bord › Livrets : dans la fiche d’un spécialiste (toucher son nom), un bouton « PDF » à côté de chaque validation annuelle ouvre l’évaluation GNR de l’année.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 282, titre: 'Validations annuelles : qui a validé ?', texte: 'Tableau de bord › Livrets : cliquez sur un critère des validations annuelles pour voir la liste des spécialistes non validés, non effectués et validés. La fiche d’un spécialiste affiche aussi l’état de ses validations de l’année.', pour: ['chef_section', 'ctd', 'admin'] },

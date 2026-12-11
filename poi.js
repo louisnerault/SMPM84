@@ -855,48 +855,60 @@
     return rotateP;
   }
 
-  // Bouton boussole : nord en haut ⇄ carte orientée selon la boussole du téléphone.
-  // La rotation à deux doigts (ou Maj + glisser sur ordinateur) reste toujours possible.
+  // Bouton d'orientation, trois états (un appui passe au suivant) :
+  //   nord   : nord verrouillé en haut (par défaut) — le pincement ne fait que zoomer, sans rotation parasite ;
+  //   libre  : rotation à deux doigts (ou Maj + molette sur ordinateur) ;
+  //   boussole : carte orientée selon la boussole du téléphone.
   function controleOrientation(L, map) {
+    let mode = 'nord';
     const Ctl = L.Control.extend({
       options: { position: 'topleft' },
       onAdd() {
         const box = L.DomUtil.create('div', 'leaflet-bar poi-orient');
         const a = L.DomUtil.create('a', '', box);
         a.href = '#'; a.setAttribute('role', 'button');
-        a.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2l4 10h-8z" fill="#c62828"/><path d="M12 22l-4-10h8z" fill="#9e9e9e"/><text x="12" y="10.2" font-size="5" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold">N</text></svg>';
+        a.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2l4 10h-8z" fill="#c62828"/><path d="M12 22l-4-10h8z" fill="#9e9e9e"/><text x="12" y="10.2" font-size="5" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="bold">N</text></svg>'
+          + '<span class="poi-orient-cad" aria-hidden="true"><svg viewBox="0 0 12 12" width="11" height="11"><rect x="2" y="5.2" width="8" height="5.8" rx="1.2" fill="#37474f"/><path d="M4 5.2V3.8a2 2 0 0 1 4 0v1.4" fill="none" stroke="#37474f" stroke-width="1.4"/></svg></span>';
         const fleche = a.firstChild;
         const maj = () => {
           const b = map.getBearing ? map.getBearing() : 0;
           fleche.style.transform = `rotate(${-b}deg)`;
-          const suit = map.compassBearing && map.compassBearing.enabled();
-          box.classList.toggle('actif', !!suit);
-          a.title = suit ? 'Carte orientée selon la boussole — toucher pour remettre le nord en haut'
-            : b ? 'Remettre le nord en haut' : 'Orienter la carte selon la boussole du téléphone';
+          box.classList.toggle('actif', mode === 'boussole');
+          box.classList.toggle('libre', mode === 'libre');
+          box.classList.toggle('verrou', mode === 'nord');
+          a.title = mode === 'nord' ? 'Nord verrouillé en haut — toucher pour pouvoir tourner la carte à deux doigts'
+            : mode === 'libre' ? 'Rotation libre à deux doigts — toucher pour orienter selon la boussole'
+            : 'Carte orientée selon la boussole — toucher pour verrouiller le nord en haut';
           a.setAttribute('aria-label', a.title);
+        };
+        const passer = m => {
+          mode = m;
+          if (m === 'libre') { map.touchRotate.enable(); map.shiftKeyRotate.enable(); }
+          else { map.touchRotate.disable(); map.shiftKeyRotate.disable(); }
+          if (m !== 'boussole') map.compassBearing.disable();
+          if (m === 'nord') map.setBearing(0);
+          maj();
         };
         L.DomEvent.disableClickPropagation(box);
         L.DomEvent.on(a, 'click', async e => {
           L.DomEvent.preventDefault(e);
-          const suit = map.compassBearing.enabled();
-          const b = map.getBearing();
-          if (suit || b) {
-            map.compassBearing.disable();
-            map.setBearing(0);
-          } else {
-            const DOE = window.DeviceOrientationEvent;
-            if (!DOE) { alerte('Boussole indisponible sur cet appareil. Tournez la carte avec deux doigts.'); return; }
-            if (typeof DOE.requestPermission === 'function') {   // iPhone : autorisation explicite
-              try { if (await DOE.requestPermission() !== 'granted') { alerte('Accès à la boussole refusé.'); return; } }
-              catch (_) { alerte('Accès à la boussole refusé.'); return; }
-            }
-            map.compassBearing.enable();
-            if (!map.compassBearing.enabled()) alerte('Boussole indisponible sur cet appareil. Tournez la carte avec deux doigts.');
+          if (mode === 'nord') { passer('libre'); return; }
+          if (mode === 'boussole') { passer('nord'); return; }
+          // libre → boussole (si disponible, sinon retour au nord verrouillé)
+          const DOE = window.DeviceOrientationEvent;
+          if (!DOE) { alerte('Boussole indisponible sur cet appareil. Nord verrouillé en haut.'); passer('nord'); return; }
+          if (typeof DOE.requestPermission === 'function') {   // iPhone : autorisation explicite
+            try { if (await DOE.requestPermission() !== 'granted') { alerte('Accès à la boussole refusé. Nord verrouillé en haut.'); passer('nord'); return; } }
+            catch (_) { alerte('Accès à la boussole refusé. Nord verrouillé en haut.'); passer('nord'); return; }
           }
+          map.touchRotate.disable(); map.shiftKeyRotate.disable();
+          map.compassBearing.enable();
+          if (!map.compassBearing.enabled()) { alerte('Boussole indisponible sur cet appareil. Nord verrouillé en haut.'); passer('nord'); return; }
+          mode = 'boussole';
           maj();
         });
         map.on('rotate', maj);
-        maj();
+        passer('nord');
         return box;
       },
     });
@@ -907,11 +919,25 @@
   function makeMap(L, box, center, zoom, orientable) {
     const rot = !!(orientable && L.Map.CompassBearing);
     const opts = { center, zoom, zoomControl: true };
-    if (rot) Object.assign(opts, { rotate: true, touchRotate: true, shiftKeyRotate: true, rotateControl: false, bearing: 0 });
+    // Nord verrouillé au départ : rotation désactivée tant que l'utilisateur ne la débloque pas (bouton d'orientation)
+    if (rot) Object.assign(opts, { rotate: true, touchRotate: false, shiftKeyRotate: false, rotateControl: false, bearing: 0 });
     const map = L.map(box, opts);
     window.SMPM_FONDS.ajouter(L, map);
     L.control.scale({ imperial: false }).addTo(map);
-    if (rot) controleOrientation(L, map);
+    if (rot) {
+      controleOrientation(L, map);
+      // leaflet-rotate ne reprojette pas les tracés (cercles, zones) pendant une rotation : pendant un pincement
+      // avec rotation ils glissaient par rapport au fond de carte. On les redessine à chaque rotation (une fois par image).
+      let raf = 0;
+      map.on('rotate', () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          if (map._animatingZoom) return;
+          map.eachLayer(l => { if (l instanceof L.Renderer && l._map && typeof l._reset === 'function') l._reset(); });
+        });
+      });
+    }
     return map;
   }
 
