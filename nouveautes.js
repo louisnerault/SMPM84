@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 292, titre: 'Accès GST', texte: 'Administration › GST : créez des accès pour les personnels du Groupement des Services Techniques. Ils consultent, sur un espace séparé, les inventaires, l’utilisation du matériel et des cordes et le parc des cordes. « Vue GST » montre ce qu’ils voient.', pour: ['ctd', 'admin'] },
     { v: 291, titre: 'Ancienne version en noir et blanc', texte: 'Si l’application n’est pas à jour, elle s’affiche en noir et blanc. Touchez le numéro de version en haut (« mettre à jour ») ou revenez simplement dans l’application pour charger la dernière version.', pour: ['tous'] },
     { v: 290, titre: 'Date de début modifiable', texte: 'Tableau de bord › Effectifs : la date de début d’une maladie, d’un arrêt, d’une suspension ou d’un abandon se corrige directement dans le champ « depuis le » à côté du statut.', pour: ['ctd', 'admin'] },
     { v: 289, titre: 'Suspension et abandon', texte: 'Tableau de bord › Effectifs : le Statut propose aussi « Suspension d’engagement » (violet) et « Abandon de la spécialité » (gris). Comme la maladie et l’arrêt, ces agents sortent des statistiques des livrets.', pour: ['ctd', 'admin'] },

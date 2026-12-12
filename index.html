@@ -178,6 +178,13 @@
           <button type="button" id="nav-vue-rh"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-7M21 19H3"/></svg>Vue RH</button>
         </div>
       </div>
+      <div id="nav-gst" class="nav-group">
+        <button type="button" class="nav-group-btn" aria-expanded="false" aria-controls="nav-gst-sub"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></svg>GST<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div id="nav-gst-sub" class="nav-sub" hidden>
+          <button data-page="admin-gst"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.3"/><path d="M5.5 16.5c.6-1.8 2-2.7 3.5-2.7s2.9.9 3.5 2.7"/><path d="M15 10h3.5M15 13.5h3.5"/></svg>Personnels GST</button>
+          <button type="button" id="nav-vue-gst"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-7M21 19H3"/></svg>Vue GST</button>
+        </div>
+      </div>
       <button data-page="admin-audience" id="nav-audience" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-7M21 19H3"/></svg>Audience</button>
       <button data-page="admin-archivage" id="nav-archivage" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg>Archivage</button>
       <button data-page="admin-maintenance" id="nav-maint" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Maintenance<span class="pending-dot maint-dot" title="Maintenance en cours" hidden></span></button>
@@ -1165,6 +1172,21 @@
       <p id="rha-empty" class="muted center" hidden></p>
       <ul id="rha-list" class="ann-list"></ul>
     </div>
+    <!-- Administration › GST : comptes des personnels du Groupement des Services Techniques (gst-admin.js, Gst.gs dans le dépôt privé) -->
+    <div id="tab-admin-gst" hidden>
+      <h1>Personnels GST</h1>
+      <p class="muted small">Les personnels du Groupement des Services Techniques consultent, sur un espace séparé dont l’adresse leur est envoyée par e-mail, les inventaires du matériel, l’utilisation du matériel et des cordes, et le parc des cordes (fiches techniques, compteurs, cordes à surveiller), pour toute l’unité. Consultation seule ; aucun nom d’agent ni aucune autre rubrique ne leur est accessible.</p>
+      <p class="small">Adresse de l’espace GST (envoyée dans chaque invitation) : <a id="gsta-lien" class="rha-lien" target="_blank" rel="noopener"></a></p>
+      <p id="gsta-state" class="muted small" role="status"></p>
+      <button type="button" class="primary pers-new" id="gsta-new">＋ Créer un accès GST</button>
+      <p class="center"><a class="link" href="gst.html?vue=admin">Voir l’espace GST</a></p>
+      <div class="ann-tools">
+        <input type="search" id="gsta-search" placeholder="Nom, e-mail, fonction…" autocomplete="off" aria-label="Rechercher">
+        <div class="ann-foot"><span id="gsta-count"></span></div>
+      </div>
+      <p id="gsta-empty" class="muted center" hidden></p>
+      <ul id="gsta-list" class="ann-list"></ul>
+    </div>
     <!-- Gestion du personnel (personnel.js, backend/Personnel.gs) -->
     <div id="tab-cs-specialistes" hidden>
       <h1>Mes spécialistes</h1>
@@ -1313,6 +1335,7 @@
 <script src="gfor.js"></script>
 <script src="personnel.js"></script>
 <script src="rh-admin.js"></script>
+<script src="gst-admin.js"></script>
 <script src="maintenance.js"></script>
 <script src="audience.js"></script>
 <script src="archivage.js"></script>

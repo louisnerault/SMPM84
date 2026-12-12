@@ -3,11 +3,14 @@
 // Le serveur (Dashboard.gs, action dash_data) renvoie des données compactes ; toutes les statistiques sont calculées
 // ici : changer de filtre ne redemande rien au serveur. Données gardées en mémoire seulement (jamais sur l'appareil).
 // Conçu pour l'ordinateur ; sur smartphone en portrait, le mode paysage est proposé.
+// Espace GST (gst.html, gst.js) : même code, configuré par window.SMPM_DASH_CFG = { themes, action, prefKey } —
+// thèmes Inventaires, Matériel et Cordes seulement, données lues par l'action gst_dash (Gst.gs).
 (() => {
   'use strict';
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const app = () => window.SMPM_APP;
+  const CFG = window.SMPM_DASH_CFG || null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nf0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
   const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
@@ -36,13 +39,19 @@
     { id: 'inv', nom: 'Inventaires', sets: ['inv'], ico: ico('<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>') },
     { id: 'eff', nom: 'Effectifs', sets: ['personnel'], instant: true, // CT et administrateurs (voir themesVisibles)
       ico: ico('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.9.3 5 2.5 5 5.8"/>') },
+    // Espace GST seulement (jeu « gst » de Gst.gs)
+    { id: 'mat', nom: 'Matériel', sets: ['inv', 'gst'], gst: true,
+      ico: ico('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>') },
+    { id: 'cordes', nom: 'Cordes', sets: ['inv', 'gst'], gst: true,
+      ico: ico('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/><path d="M20.5 12c0 4.5-2 8-5 9.5"/>') },
   ];
   // Données d'intervention : CT et administrateurs seulement (le serveur refuse aussi le jeu « itv » aux autres)
   const voitItv = () => !!(app() && app().allInterv && app().allInterv());
   // Effectifs : CT et administrateurs seulement
-  const themesVisibles = () => THEMES.filter(t => !['itv', 'eff'].includes(t.id) || voitItv());
+  const themesVisibles = () => (CFG ? THEMES.filter(t => CFG.themes.includes(t.id))
+    : THEMES.filter(t => !t.gst && (!['itv', 'eff'].includes(t.id) || voitItv())));
   const jeux = t => t.sets.filter(s => s !== 'itv' || voitItv());
-  const KEY_PREF = 'smpm_dash_pref';        // thème et mode préférés (aucune donnée personnelle)
+  const KEY_PREF = (CFG && CFG.prefKey) || 'smpm_dash_pref';        // thème et mode préférés (aucune donnée personnelle)
   const FRAIS_MS = 10 * 60000;              // données rechargées au-delà de 10 min
 
   const auj = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -832,6 +841,159 @@
     return html.join('');
   }
 
+  // ====================== Espace GST : Matériel et Cordes ======================
+  // Tableaux téléchargeables (CSV pour tableur) : nom -> { fichier, lignes }
+  const csvJeux = {};
+  function csvBouton(nom, fichier, lignes) {
+    csvJeux[nom] = { fichier, lignes };
+    return `<p class="dash-csv-l"><button type="button" class="link" data-csv="${esc(nom)}">Télécharger (CSV, tableur)</button></p>`;
+  }
+  function telechargerCsv(nom) {
+    const j = csvJeux[nom];
+    if (!j) return;
+    const c = v => { const s = String(v == null ? '' : v); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const blob = new Blob(['﻿' + j.lignes.map(l => l.map(c).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = j.fichier;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  const ctxInv = V => {
+    const vm = {}, cm = {};
+    V.veh.forEach(v => { vm[v.c] = v; });
+    V.cont.forEach(c => { cm[c.id] = c; });
+    const okV = code => !st.secteur || (vm[code] || {}).s === st.secteur;
+    return { vm, cm, okV, okC: id => !!cm[id] && okV(cm[id].v), veh: id => (vm[(cm[id] || {}).v] || {}).l || (cm[id] || {}).v || '—', cont: id => (cm[id] || {}).n || id };
+  };
+
+  function vueMat(D, r, rp) {
+    const V = D.inv, G = D.gst;
+    const e = erreurJeu('Inventaires', V) || erreurJeu('Matériel', G); if (e) return e;
+    const X = ctxInv(V);
+    const L = G.lig.filter(x => !x.o && dans(x.d, r) && X.okC(x.c)), Lp = G.lig.filter(x => !x.o && dans(x.d, rp) && X.okC(x.c));
+    const U = L.filter(x => x.u), Up = Lp.filter(x => x.u);
+    const E = L.filter(x => x.r !== x.t), Ep = Lp.filter(x => x.r !== x.t);
+    const M = G.manq.filter(x => X.okC(x.c));
+    const Mm = M.filter(x => x.r < x.t), Ms = M.filter(x => x.r > x.t);
+    const axe = axeTemps(r);
+    const nbC = new Set(Mm.map(x => x.c)).size;
+    const html = [kpis([
+      kpi('Articles manquants à ce jour', n0(Mm.length), `${n0(sum(Mm, x => x.t - x.r))} unité(s) dans ${n0(nbC)} contenant(s), d’après le dernier inventaire`, '', Mm.length ? 'k-alerte' : ''),
+      Ms.length ? kpi('Articles en surplus à ce jour', n0(Ms.length), 'quantité supérieure au contenu théorique') : '',
+      kpi('Utilisations de matériel', n0(U.length), `${n0(U.filter(x => x.u === 'OPS').length)} en OPS · ${n0(U.filter(x => x.u === 'FMPA').length)} en FMPA`, delta(U.length, Up.length, null)),
+      kpi('Écarts constatés', n0(E.length), `lignes d’inventaire non conformes, ${r.lib}`, delta(E.length, Ep.length, false)),
+      kpi('Remarques sur le matériel', n0(L.filter(x => x.rq).length), r.lib),
+    ])];
+    const manqParVeh = versItems(compter(Mm, x => X.veh(x.c)));
+    html.push(grille([
+      carteHtml('Utilisation du matériel par mois', colonnes(axe.keys.map(axe.lab), [
+        { nom: 'OPS', c: S1, vals: parTemps(axe, U.filter(x => x.u === 'OPS')) },
+        { nom: 'FMPA', c: S2, vals: parTemps(axe, U.filter(x => x.u === 'FMPA')) },
+      ]), { large: true, sous: 'Articles suivis déclarés « utilisés » lors des inventaires' }),
+      carteHtml('Matériel le plus utilisé', barres(versItems(compter(U, x => x.a)), { top: 10 })),
+      carteHtml('Articles le plus souvent en écart', barres(versItems(compter(E, x => x.a)), { top: 10 }), { sous: 'Nombre d’inventaires de la période où l’article était en écart' }),
+      carteHtml('Manquants à ce jour par véhicule', barres(manqParVeh, { vide: 'Aucun article manquant au dernier inventaire.' })),
+    ]));
+    const triM = M.slice().sort((a, b) => X.veh(a.c).localeCompare(X.veh(b.c), 'fr') || X.cont(a.c).localeCompare(X.cont(b.c), 'fr', { numeric: true }) || a.a.localeCompare(b.a, 'fr'));
+    html.push(tableau('Matériel manquant ou en surplus à ce jour', [
+      { t: 'Véhicule', f: x => esc(X.veh(x.c)) }, { t: 'Contenant', f: x => esc(X.cont(x.c)) }, { t: 'Article', f: x => esc(x.a) },
+      { t: 'Constaté / théorique', f: x => `${n0(x.r)} / ${n0(x.t)}`, cls: 'num' },
+      { t: 'Écart', f: x => `<span class="pastille ${x.r < x.t ? 'faible' : 'moyen'}">${x.r - x.t > 0 ? '+' : ''}${n0(x.r - x.t)}</span>`, cls: 'num' },
+      { t: 'Inventaire du', f: x => fmtDate(jour(x.d)) }, { t: 'Remarque', f: x => esc(x.rq || '') },
+    ], triM, { ouvert: true }) + (triM.length ? csvBouton('manquants', `Materiel_manquant_SMPM84_${auj()}.csv`,
+      [['Véhicule', 'Contenant', 'Article', 'Constaté', 'Théorique', 'Écart', 'Inventaire du', 'Remarque']]
+        .concat(triM.map(x => [X.veh(x.c), X.cont(x.c), x.a, x.r, x.t, x.r - x.t, fmtDate(jour(x.d)), x.rq || '']))) : ''));
+    const triL = L.slice().sort((a, b) => (a.d < b.d ? 1 : -1));
+    html.push(tableau('Utilisations, écarts et remarques de la période', [
+      { t: 'Date', f: x => fmtDate(jour(x.d)) }, { t: 'Véhicule', f: x => esc(X.veh(x.c)) }, { t: 'Contenant', f: x => esc(X.cont(x.c)) },
+      { t: 'Article', f: x => esc(x.a) }, { t: 'Utilisation', f: x => esc(x.u || '') },
+      { t: 'Constaté / théorique', f: x => (x.r !== x.t ? `<span class="pastille faible">${n0(x.r)} / ${n0(x.t)}</span>` : `${n0(x.r)} / ${n0(x.t)}`), cls: 'num' },
+      { t: 'Remarque', f: x => esc(x.rq || '') },
+    ], triL, { max: 400 }) + (triL.length ? csvBouton('lignes', `Utilisation_materiel_SMPM84_${r.du}_${r.au}.csv`,
+      [['Date', 'Véhicule', 'Contenant', 'Article', 'Utilisation', 'Constaté', 'Théorique', 'Remarque']]
+        .concat(triL.map(x => [fmtDate(jour(x.d)), X.veh(x.c), X.cont(x.c), x.a, x.u || '', x.r, x.t, x.rq || '']))) : ''));
+    return html.join('');
+  }
+
+  // Âge d'une corde en années depuis la fabrication (date ISO, jj/mm/aaaa, mm/aaaa ou aaaa) ; null si inconnue
+  function ageCorde(v) {
+    const s = String(v || '').trim();
+    if (!s) return null;
+    let d = null, m;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s))) d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    else if ((m = /^(\d{1,2})\/(\d{4})$/.exec(s))) d = new Date(Number(m[2]), Number(m[1]) - 1, 1);
+    else if ((m = /(19|20)\d{2}/.exec(s))) d = new Date(Number(m[0]), 6, 1);
+    if (!d || isNaN(d)) return null;
+    const a = (Date.now() - d) / (365.25 * 864e5);
+    return a >= 0 && a < 80 ? a : null;
+  }
+  const dateCorde = v => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? fmtDate(jour(v)) : String(v || '') || '—');
+  const STATUT_CORDE = c => (c.an ? (c.st === 'a_surveiller' ? 'À surveiller' : 'Signalée') : c.st === 'a_surveiller' ? 'À surveiller' : 'En service');
+
+  function vueCordes(D, r, rp) {
+    const V = D.inv, G = D.gst;
+    const e = erreurJeu('Inventaires', V) || erreurJeu('Cordes', G); if (e) return e;
+    const okS = s => !st.secteur || s === st.secteur;
+    const C = G.cordes.filter(c => okS(c.s));
+    C.forEach(c => { c.age = ageCorde(c.fab); });
+    const surv = C.filter(c => c.st === 'a_surveiller' || c.an);
+    const dates = C.filter(c => c.age != null);
+    const vieilles = dates.filter(c => c.age > 10);
+    const an = Date.now() - 365 * 864e5;
+    const dormantes = C.filter(c => !c.der || new Date(c.der) < an);
+    const SU = V.su.filter(s => !s.o && dans(s.d, r)), SUp = V.su.filter(s => !s.o && dans(s.d, rp));
+    const nU = sum(SU.filter(s => s.t !== 'INVENTAIRE'), s => s.n), nUp = sum(SUp.filter(s => s.t !== 'INVENTAIRE'), s => s.n);
+    const axe = axeTemps(r);
+    const html = [kpis([
+      kpi('Cordes en service', n0(C.length), st.secteur ? 'du secteur' : 'toutes familles'),
+      kpi('À surveiller ou signalées', n0(surv.length), 'à ce jour', '', surv.length ? 'k-alerte' : ''),
+      kpi('Âge moyen', dates.length ? `${n1(sum(dates, c => c.age) / dates.length)} ans` : '—', `depuis la fabrication (${n0(dates.length)} corde${dates.length > 1 ? 's' : ''} datée${dates.length > 1 ? 's' : ''})`),
+      kpi('Plus de 10 ans', n0(vieilles.length), 'depuis la date de fabrication', '', vieilles.length ? 'k-alerte' : ''),
+      kpi('Utilisations de cordes', n0(nU), `OPS et FMPA, ${r.lib}`, delta(nU, nUp, null)),
+      kpi('Sans utilisation depuis 1 an', n0(dormantes.length), 'ni OPS, ni FMPA, ni contrôle'),
+    ])];
+    const ages = [
+      { l: '≤ 3 ans', v: dates.filter(c => c.age <= 3).length, c: BON },
+      { l: '3 à 6 ans', v: dates.filter(c => c.age > 3 && c.age <= 6).length, c: S1 },
+      { l: '6 à 10 ans', v: dates.filter(c => c.age > 6 && c.age <= 10).length, c: ALERTE },
+      { l: '> 10 ans', v: vieilles.length, c: MAUV },
+      { l: 'Non datée', v: C.length - dates.length, c: NEUTRE },
+    ];
+    const typesSuivi = ['OPS', 'FMPA', 'INVENTAIRE'];
+    const top = C.map(c => ({ l: `${c.f} n° ${c.n}`, v: (c.cpt.OPS || 0) + (c.cpt.FMPA || 0), s: NOM_SECTEUR[c.s] || '', tip: `${c.f} n° ${c.n} : ${c.cpt.OPS || 0} OPS, ${c.cpt.FMPA || 0} FMPA` }));
+    html.push(grille([
+      carteHtml('Âge des cordes', segments(ages), { sous: 'Depuis la date de fabrication' }),
+      carteHtml('État des cordes', segments([
+        { l: 'En service', v: C.length - surv.length, c: BON },
+        { l: 'À surveiller ou signalée', v: surv.length, c: ALERTE },
+      ])),
+      carteHtml('Cordes par famille et secteur', barres(versItems(compter(C, c => c.f + (c.s && c.s !== c.f ? ' – ' + (NOM_SECTEUR[c.s] || c.s) : ''))), { top: 8 })),
+      carteHtml('Cordes par longueur', barres(versItems(compter(C, c => (c.lg ? `${c.lg} m` : 'Non renseignée'))), { top: 8 })),
+      carteHtml('Utilisations de cordes par mois', colonnes(axe.keys.map(axe.lab), typesSuivi.map((t, i) => ({ nom: t === 'INVENTAIRE' ? 'Inventaire' : t, c: [S1, S2, S3][i], vals: parTemps(axe, SU.filter(s => s.t === t), s => s.n) }))), { large: true, sous: 'Nombre de cordes utilisées (déclarations)' }),
+      carteHtml('Cordes les plus utilisées', barres(top, { top: 10, autres: false }), { sous: 'Compteurs OPS + FMPA depuis la mise en service' }),
+    ]));
+    const tri = C.slice().sort((a, b) => (a.f === b.f ? a.n - b.n : a.f < b.f ? -1 : 1));
+    const ctl = c => `${c.cpt.TACTILE || 0} / ${c.cpt.VISUEL || 0} / ${c.cpt.NETTOYAGE || 0}`;
+    html.push(tableau('Parc des cordes', [
+      { t: 'Famille', f: c => esc(c.f) }, { t: 'N°', f: c => n0(c.n), cls: 'num' }, { t: 'Secteur', f: c => esc(NOM_SECTEUR[c.s] || c.s || '—') },
+      { t: 'Statut', f: c => `<span class="pastille ${c.an || c.st === 'a_surveiller' ? 'moyen' : 'bon'}"${c.an ? ` title="${esc(c.an)}"` : ''}>${esc(STATUT_CORDE(c))}</span>` },
+      { t: 'Longueur', f: c => esc(c.lg ? c.lg + ' m' : '—') }, { t: 'Diamètre', f: c => esc(c.dm ? c.dm + ' mm' : '—') }, { t: 'Type', f: c => esc(c.ty || '—') },
+      { t: 'Fabricant / modèle', f: c => esc([c.fa, c.mo].filter(Boolean).join(' · ') || '—') }, { t: 'N° de série', f: c => esc(c.se || '—') },
+      { t: 'Fabrication', f: c => esc(dateCorde(c.fab)) }, { t: 'Mise en service', f: c => esc(dateCorde(c.ms)) },
+      { t: 'Âge', f: c => (c.age == null ? '—' : `<span class="pastille ${c.age > 10 ? 'faible' : c.age > 6 ? 'moyen' : 'bon'}">${n1(c.age)} an${c.age >= 2 ? 's' : ''}</span>`), cls: 'num' },
+      { t: 'OPS', f: c => n0(c.cpt.OPS), cls: 'num' }, { t: 'FMPA', f: c => n0(c.cpt.FMPA), cls: 'num' },
+      { t: 'Contrôles T / V / N', f: c => ctl(c), cls: 'num' },
+      { t: 'Dernière utilisation', f: c => fmtDate(jour(c.der)) }, { t: 'Anomalie', f: c => esc(c.an && c.an !== 'À surveiller' ? c.an : '') },
+    ], tri, { ouvert: true }) + (tri.length ? csvBouton('cordes', `Parc_cordes_SMPM84_${auj()}.csv`,
+      [['Famille', 'Numéro', 'Secteur', 'Statut', 'Longueur (m)', 'Diamètre (mm)', 'Type', 'Fabricant', 'Modèle', 'N° de série', 'N° TEXIS / TECHSYS',
+        'Fabrication', 'Mise en service', 'Âge (ans)', 'Caserne', 'OPS', 'FMPA', 'Inventaire', 'Contrôle tactile', 'Contrôle visuel', 'Nettoyage', 'Dernière utilisation', 'Anomalie']]
+        .concat(tri.map(c => [c.f, c.n, NOM_SECTEUR[c.s] || c.s || '', STATUT_CORDE(c), c.lg, c.dm, c.ty, c.fa, c.mo, c.se, c.tx, dateCorde(c.fab), dateCorde(c.ms),
+          c.age == null ? '' : String(Math.round(c.age * 10) / 10).replace('.', ','), c.ca, c.cpt.OPS || 0, c.cpt.FMPA || 0, c.cpt.INVENTAIRE || 0,
+          c.cpt.TACTILE || 0, c.cpt.VISUEL || 0, c.cpt.NETTOYAGE || 0, c.der ? fmtDate(jour(c.der)) : '', c.an || '']))) : ''));
+    return html.join('');
+  }
+
   // ====================== carte Leaflet ======================
   let carteDonnees = [];
   let leafletP = null;
@@ -939,6 +1101,8 @@
     $('#dash-secteur').innerHTML = SECTEURS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     $('#dash-secteur').addEventListener('change', e => { st.secteur = e.target.value; rendre(); });
     $('#dash-body').addEventListener('click', e => {
+      const x = e.target.closest('[data-csv]');
+      if (x) { telechargerCsv(x.dataset.csv); return; }
       const b = e.target.closest('.dash-agent');
       if (b) ouvrirAgent(Number(b.dataset.agent));
     });
@@ -1011,6 +1175,8 @@
       else if (t.id === 'neige') html = vueSpecialite(D, r, rp, 'NEIGE');
       else if (t.id === 'speleo') html = vueSpecialite(D, r, rp, 'ISS');
       else if (t.id === 'eff') html = vueEffectifs(D);
+      else if (t.id === 'mat') html = vueMat(D, r, rp);
+      else if (t.id === 'cordes') html = vueCordes(D, r, rp);
       else html = vueInv(D, r, rp);
     } catch (e) {
       console.error(e);
@@ -1034,7 +1200,7 @@
     if (tousAbsents) $('#dash-body').innerHTML = '<div class="dash-attente is-loading center"></div>';
     $('#dash-refresh').disabled = true;
     try {
-      const res = await app().api('dash_data', { token: app().token(), sets: manquants });
+      const res = await app().api((CFG && CFG.action) || 'dash_data', { token: app().token(), sets: manquants });
       if (id !== demande && !manquants.every(s => res[s])) return;
       moi = res.moi || moi;
       manquants.forEach(s => { if (res[s]) cache[s] = { d: res[s], t: Date.now() }; });

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4f91">
+<meta name="robots" content="noindex">
+<title>SMPM 84 – Espace GST</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script>(function(){var t;try{t=localStorage.getItem('smpm_theme')}catch(e){}if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)})();</script>
+</head>
+<body class="rh-page gst-page">
+<header class="topbar">
+  <img src="assets/ecusson-132.png" alt="" class="logo" width="44" height="44">
+  <div class="brand"><strong id="gst-title">SMPM 84</strong><span id="gst-sub">Espace GST</span></div>
+  <button type="button" id="gst-logout" class="rh-logout" hidden>Déconnexion</button>
+  <a id="gst-retour" class="rh-logout" href="./" hidden>← Retour à l’application</a>
+</header>
+
+<div class="landscape rh-landscape">
+  <picture aria-hidden="true">
+    <source id="banner-night" media="(prefers-color-scheme: dark)" srcset="assets/banniere-nuit-700.jpg 700w, assets/banniere-nuit-1000.jpg 1000w, assets/banniere-nuit-1400.jpg 1400w" sizes="100vw">
+    <img src="assets/banniere-1000.jpg" srcset="assets/banniere-700.jpg 700w, assets/banniere-1000.jpg 1000w, assets/banniere-1400.jpg 1400w" sizes="100vw" alt="" decoding="async" fetchpriority="high">
+  </picture>
+  <script>(function(){var t=document.documentElement.getAttribute('data-theme'),s=document.getElementById('banner-night');if(t==='dark')s.media='all';else if(t==='light')s.media='not all'})();</script>
+</div>
+
+<main>
+  <section id="gst-view-loading" class="view rh-narrow">
+    <p class="muted center" role="status">Chargement…</p>
+  </section>
+
+  <!-- Connexion -->
+  <section id="gst-view-login" class="view rh-narrow" hidden>
+    <h1>Espace GST</h1>
+    <p class="muted small">Accès réservé aux personnels du Groupement des Services Techniques, pour suivre les inventaires du matériel SMPM, son utilisation et le parc des cordes.</p>
+    <form id="gst-form-login" autocomplete="on">
+      <label>Adresse e-mail
+        <input type="email" name="email" autocomplete="username" required>
+      </label>
+      <label>Mot de passe
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Se connecter</button>
+    </form>
+    <p class="center"><button class="link" data-gst-goto="activate">Première connexion ? Activer mon accès</button></p>
+    <p class="center"><button class="link" data-gst-goto="activate">Mot de passe oublié ?</button></p>
+  </section>
+
+  <!-- Activation / mot de passe oublié : étape 1 -->
+  <section id="gst-view-activate" class="view rh-narrow" hidden>
+    <h1>Activer mon accès</h1>
+    <p class="muted">Saisissez l’adresse e-mail à laquelle vous avez reçu l’invitation. Un code vous sera envoyé par e-mail.</p>
+    <form id="gst-form-request" autocomplete="on">
+      <label>Adresse e-mail
+        <input type="email" name="email" autocomplete="username" required>
+      </label>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Recevoir le code</button>
+    </form>
+    <p class="center"><button class="link" data-gst-goto="login">Retour à la connexion</button></p>
+  </section>
+
+  <!-- Étape 2 : code et mot de passe -->
+  <section id="gst-view-verify" class="view rh-narrow" hidden>
+    <h1>Code reçu par e-mail</h1>
+    <p class="muted" id="gst-verify-intro"></p>
+    <form id="gst-form-verify" autocomplete="off">
+      <label>Code à 6 chiffres
+        <input type="text" name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" required>
+      </label>
+      <label>Choisissez votre mot de passe (8 caractères minimum)
+        <input type="password" name="password" minlength="8" autocomplete="new-password" required>
+      </label>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Valider</button>
+    </form>
+    <p class="center"><button class="link" data-gst-goto="activate">Renvoyer un code</button></p>
+  </section>
+
+  <!-- Consultation (tableau de bord limité aux thèmes Inventaires, Matériel, Cordes : dashboard.js) -->
+    <div id="tab-cs-tableau" class="dash" hidden>
+      <div class="dash-head">
+        <h1>Inventaires, matériel et cordes</h1>
+        <span id="dash-maj" class="muted small"></span>
+      </div>
+      <div id="dash-themes" class="dash-themes" role="tablist" aria-label="Thème du tableau de bord"></div>
+      <div class="dash-filters">
+        <div id="dash-mode" class="dash-seg" role="group" aria-label="Filtrer par">
+          <button type="button" data-mode="annee">Année</button><button type="button" data-mode="periode">Période</button>
+        </div>
+        <label class="dash-f" id="dash-f-annee">Année <select id="dash-annee"></select></label>
+        <label class="dash-f" id="dash-f-du" hidden>Du <input type="date" id="dash-du"></label>
+        <label class="dash-f" id="dash-f-au" hidden>Au <input type="date" id="dash-au"></label>
+        <label class="dash-f" id="dash-f-secteur">Secteur <select id="dash-secteur"></select></label>
+        <button type="button" class="dash-refresh" id="dash-refresh" title="Recharger les données depuis le serveur"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualiser</button>
+      </div>
+      <p id="dash-state" class="muted small" role="status"></p>
+      <div id="dash-body" class="dash-body"></div>
+      <div id="dash-paysage" class="dash-paysage" role="dialog" aria-label="Mode paysage conseillé" hidden>
+        <div class="dash-paysage-box">
+          <svg class="dash-rot" viewBox="0 0 64 64" width="72" height="72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="22" y="8" width="20" height="36" rx="4"/><path d="M30 38h4"/><path d="M50 30a20 20 0 0 1-8 18"/><path d="M42 44l0 5 5-1"/></svg>
+          <p><strong>Mode paysage conseillé</strong></p>
+          <p id="dash-paysage-txt" class="muted">L’espace GST est fait pour l’ordinateur. Sur téléphone, tournez l’écran en mode paysage pour une meilleure lecture.</p>
+          <button type="button" class="primary" id="dash-rotation">Passer en paysage</button>
+          <button type="button" class="link" id="dash-portrait">Continuer en portrait</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script src="config.js"></script>
+<script src="gst.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

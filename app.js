@@ -119,6 +119,7 @@
     if (name === 'cs-heures-toutes') return canAllCsHeures(session);
     if (name === 'cs-gfor') return canCsGfor(session);
     if (name === 'admin-rh') return canEditAllFmpa(session);
+    if (name === 'admin-gst') return canEditAllFmpa(session);   // Administration › GST : CTD et administrateurs (Gst.gs)
     if (name === 'admin-bugs') return isAdm(session);          // Administration › Signalements : administrateurs (Bugs.gs)
     if (name === 'admin-maintenance') return canEditAllFmpa(session);   // Administration › Maintenance : CTD et administrateurs (Maintenance.gs)
     if (name === 'admin-audience') return canEditAllFmpa(session);   // Administration › Audience : CTD et administrateurs (Audience.gs)
@@ -557,6 +558,7 @@
     CS_PAGES.forEach(p => { $('#tab-' + p).hidden = name !== p; });
     if (name === 'cs-heures-toutes') $('#tab-cs-heures').hidden = false;
     $('#tab-admin-rh').hidden = name !== 'admin-rh';
+    $('#tab-admin-gst').hidden = name !== 'admin-gst';
     $('#tab-admin-maintenance').hidden = name !== 'admin-maintenance';
     $('#tab-admin-audience').hidden = name !== 'admin-audience';
     $('#tab-admin-archivage').hidden = name !== 'admin-archivage';
@@ -600,12 +602,14 @@
     if (name === 'cs-gfor') { setCshGroup(true); if (window.SMPM_GFOR) window.SMPM_GFOR.open(); }
     if (name === 'cs-specialistes' && window.SMPM_PERSONNEL) window.SMPM_PERSONNEL.open();
     if (name === 'admin-rh' && window.SMPM_RH_ADMIN) window.SMPM_RH_ADMIN.open();
+    if (name === 'admin-gst' && window.SMPM_GST_ADMIN) window.SMPM_GST_ADMIN.open();
     if (name === 'admin-maintenance' && window.SMPM_MAINT) window.SMPM_MAINT.open();
     if (name === 'admin-audience' && window.SMPM_AUDIENCE) window.SMPM_AUDIENCE.open();
     if (name === 'admin-archivage' && window.SMPM_ARCHIVAGE) window.SMPM_ARCHIVAGE.open();
     if (window.SMPM_AUDIENCE) window.SMPM_AUDIENCE.noter(name);     // mesure d'audience (audience.js) : rubrique ouverte
     if (name === 'admin-bugs' && window.SMPM_BUGS_ADMIN) window.SMPM_BUGS_ADMIN.open();
     if (name === 'admin-rh') setAdminGroup(true);
+    if (name === 'admin-gst') setGstGroup(true);
     document.body.classList.toggle('page-dash', name === 'cs-tableau');
     if (window.SMPM_DASH) { if (name === 'cs-tableau') window.SMPM_DASH.open(); else window.SMPM_DASH.close(); }
     if (name === 'livret-remplir' && window.SMPM_THEMES) window.SMPM_THEMES.open();
@@ -683,6 +687,12 @@
     $('#nav-admin .nav-group-btn').setAttribute('aria-expanded', String(open));
     $('#nav-admin-sub').hidden = !open;
     if (open) closeOtherGroups('nav-admin');
+  }
+  // Sous-menu Administration › GST (repliable) — CTD et administrateurs
+  function setGstGroup(open) {
+    $('#nav-gst .nav-group-btn').setAttribute('aria-expanded', String(open));
+    $('#nav-gst-sub').hidden = !open;
+    if (open) closeOtherGroups('nav-gst');
   }
 
   // Sous-menu Documentation (repliable) : FTE, Notices et GTO/GDO/GNR
@@ -893,6 +903,7 @@
     if (window.SMPM_ANNUAIRE) window.SMPM_ANNUAIRE.reset();
     if (window.SMPM_PERSONNEL) window.SMPM_PERSONNEL.reset();
     if (window.SMPM_RH_ADMIN) window.SMPM_RH_ADMIN.reset();
+    if (window.SMPM_GST_ADMIN) window.SMPM_GST_ADMIN.reset();
     if (window.SMPM_DASH) window.SMPM_DASH.reset();
     if (window.SMPM_POI) window.SMPM_POI.reset(explicit === true);
     if (window.SMPM_INV) window.SMPM_INV.reset(explicit === true);
@@ -1731,6 +1742,11 @@
   });
   // Vue RH (CTD, administrateurs) : l'espace RH dans la même fenêtre (même stockage, y compris application installée)
   $('#nav-vue-rh').addEventListener('click', () => { location.href = 'rh.html?vue=admin'; });
+  $('#nav-gst .nav-group-btn').addEventListener('click', e => {
+    setGstGroup(e.currentTarget.getAttribute('aria-expanded') !== 'true');
+  });
+  // Vue GST (CTD, administrateurs) : l'espace GST dans la même fenêtre, avec le jeton de l'application
+  $('#nav-vue-gst').addEventListener('click', () => { location.href = 'gst.html?vue=admin'; });
 
   $('#form-login').addEventListener('submit', async e => {
     e.preventDefault();

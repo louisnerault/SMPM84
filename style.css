@@ -3186,3 +3186,8 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 .ngc-liens { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 
 .dash-eval-pdf { margin: 0; }
+
+/* Espace GST (gst.html) : tableau de bord limité aux thèmes Inventaires, Matériel, Cordes */
+body.gst-page.rh-connecte main { max-width: min(1560px, 96vw); }
+.gst-page .dash-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; }
+.dash-csv-l { margin: -4px 0 12px; text-align: right; }
