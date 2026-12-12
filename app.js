@@ -1916,8 +1916,20 @@
       const sw = navigator.serviceWorker.controller, el = document.getElementById('app-version');
       if (!sw || !el) return;
       const ch = new MessageChannel();
-      ch.port1.onmessage = e => { if (e.data) { el.textContent = 'v' + e.data; el.hidden = false; } };
+      ch.port1.onmessage = e => { if (e.data) { versionLocale = +e.data || 0; el.textContent = 'v' + e.data; el.hidden = false; marquerAncienne(ancienne); } };
       sw.postMessage('version', [ch.port2]);
+    };
+    // Ancienne version : toute l'application passe en noir et blanc (classe sur <html>),
+    // le numéro de version devient un bouton « mettre à jour ».
+    let versionLocale = 0, ancienne = false;
+    const marquerAncienne = on => {
+      ancienne = !!on;
+      document.documentElement.classList.toggle('version-ancienne', ancienne);
+      const el = document.getElementById('app-version');
+      if (!el) return;
+      if (versionLocale) el.textContent = 'v' + versionLocale + (ancienne ? ' · mettre à jour' : '');
+      if (ancienne) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Ancienne version : toucher pour mettre à jour'); }
+      else { el.removeAttribute('role'); el.removeAttribute('aria-label'); }
     };
     showVersion();
     // Nouvelle version installée pendant l'utilisation : la page affichée est encore l'ancienne.
@@ -1937,17 +1949,41 @@
       const p = state.data && state.page && state.page !== 'livret' ? '?page=' + encodeURIComponent(state.page) : '';
       location.replace(location.pathname + p);
     };
+    let pageAncienne = false;                          // page servie par un service worker remplacé depuis
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      showVersion();
-      if (!hadController) return;                      // première installation : rien à recharger
+      if (!hadController) return showVersion();        // première installation : rien à recharger
       if (!typing()) return reloadNow();
-      showFlash({ kind: 'info', text: 'Nouvelle version de l’application installée.', link: null });
-      const box = $('#flash');
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'link'; b.textContent = 'Recharger maintenant';
-      b.addEventListener('click', reloadNow);
-      box.firstChild.append(' ', b);
+      pageAncienne = true;                             // saisie en cours : on ne recharge pas, la page reste l'ancienne
+      marquerAncienne(true);
     });
+    // Vérification de version : le navigateur ne revérifie sw.js qu'à l'ouverture (ou toutes les 24 h) ;
+    // une application laissée ouverte en arrière-plan peut donc rester longtemps sur une ancienne version.
+    let dernierControle = 0;
+    const verifierVersion = async () => {
+      if (!navigator.onLine || Date.now() - dernierControle < 60000) return;
+      dernierControle = Date.now();
+      const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+      if (reg) reg.update().catch(() => {});          // nouvelle version → installation → rechargement (controllerchange)
+      try {
+        const txt = await (await fetch('./sw.js', { cache: 'no-store' })).text();
+        const m = txt.match(/smpm84-shell-v(\d+)/), enLigne = m ? +m[1] : 0;
+        if (versionLocale && enLigne) marquerAncienne(pageAncienne || enLigne > versionLocale);
+      } catch (e) { /* réseau indisponible : pas de verdict */ }
+    };
+    const mettreAJour = async () => {
+      const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+      if (reg) await reg.update().catch(() => {});
+      reloadNow();
+    };
+    document.getElementById('app-version')?.addEventListener('click', () => { if (ancienne) mettreAJour(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (ancienne && !typing()) return mettreAJour(); // retour dans l'application : mise à jour si rien n'est en cours
+      verifierVersion();
+    });
+    window.addEventListener('online', verifierVersion);
+    setInterval(() => { if (document.visibilityState === 'visible') verifierVersion(); }, 30 * 60000);
+    setTimeout(verifierVersion, 5000);
   }
   init();
 })();

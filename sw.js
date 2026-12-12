@@ -6,7 +6,7 @@
 // - Carte hors ligne : cache dédié (smpm84-carte) rempli par carte-hors-ligne.js à la demande ; jamais rempli ici.
 // - Photos des points d'intérêt : cache dédié (smpm84-poi) rempli par poi.js ; jamais rempli ici.
 // Les données personnelles ne passent jamais par ce cache (elles sont dans localStorage).
-const CACHE = 'smpm84-shell-v290';
+const CACHE = 'smpm84-shell-v291';
 const FICHES_CACHE = 'smpm84-fiches';
 const CARTE_CACHE = 'smpm84-carte';
 const POI_CACHE = 'smpm84-poi';         // photos des points d'intérêt consultées (poi.js)
@@ -103,6 +103,8 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;     // l'API Apps Script n'est jamais mise en cache
   // Test du réseau (app.js, hasNetwork) : toujours le réseau, jamais le cache
   if (url.pathname.endsWith('/ping.txt')) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
+  // Contrôle de version (app.js, verifierVersion) : sw.js toujours lu sur le serveur, jamais en cache
+  if (url.pathname.endsWith('/sw.js')) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
 
   // Module de lecture (OCR) : cache d'abord, rempli au premier usage, conservé entre les versions
   if (url.pathname.includes('/vendor/tesseract/')) {
