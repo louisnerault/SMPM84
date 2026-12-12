@@ -2224,7 +2224,7 @@ body.doc-ouvert { overflow: hidden; }
 .dash-tbl .dash-tot td { border-top: 2px solid var(--line); }
 .dash-tbl select.dash-indispo { font: inherit; font-size: .82rem; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
 .dash-tbl select.dash-indispo.on { font-weight: 600; }
-/* Code couleur maladie (orange) / arrêt de travail (rouge) */
+/* Code couleur maladie (orange) / arrêt de travail (rouge) / suspension d'engagement (violet) / abandon (gris) */
 .dash-tbl select.dash-indispo.maladie { border-color: #d97706; color: #b45309; }
 .dash-tbl select.dash-indispo.arret { border-color: #c0182f; color: #c0182f; }
 .dash-tbl tr.indispo-maladie td { background: rgba(217, 119, 6, .12); }
@@ -2234,6 +2234,16 @@ body.doc-ouvert { overflow: hidden; }
 .pastille-indispo { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: #fff; vertical-align: middle; }
 .pastille-indispo.maladie { background: #d97706; }
 .pastille-indispo.arret { background: #c0182f; }
+.pastille-indispo.suspension { background: #7c3aed; }
+.pastille-indispo.abandon { background: #6b7280; }
+.dash-tbl select.dash-indispo.suspension { border-color: #7c3aed; color: #6d28d9; }
+.dash-tbl select.dash-indispo.abandon { border-color: #6b7280; color: #4b5563; }
+.dash-tbl tr.indispo-suspension td { background: rgba(124, 58, 237, .10); }
+.dash-tbl tr.indispo-suspension td:first-child { box-shadow: inset 4px 0 0 #7c3aed; }
+.dash-tbl tr.indispo-abandon td { background: rgba(107, 114, 128, .14); }
+.dash-tbl tr.indispo-abandon td:first-child { box-shadow: inset 4px 0 0 #6b7280; }
+:where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.suspension { color: #a78bfa; }
+:where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.abandon { color: #9ca3af; }
 :where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.maladie { color: #f59e0b; }
 :where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.arret { color: #ff6b7d; }
 .dash-tbl .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

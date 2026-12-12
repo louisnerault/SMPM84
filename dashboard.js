@@ -412,7 +412,7 @@
     const LV = D.livrets;
     const e = erreurJeu('Livrets', LV); if (e) return e;
     const f = facteurQuota(r);
-    // Agents en maladie ou en arrêt de travail (thème Effectifs) : hors statistiques des livrets
+    // Agents indisponibles (thème Effectifs : maladie, arrêt, suspension, abandon) : hors statistiques des livrets
     const A = LV.agents.filter(a => (!st.secteur || a.s === st.secteur) && !a.ind);
     const nbIndispo = LV.agents.filter(a => (!st.secteur || a.s === st.secteur) && a.ind).length;
     const lignes = A.map(a => {
@@ -446,7 +446,7 @@
       const l = avecQ.filter(x => x.a.s === s);
       return { l: NOM_SECTEUR[s], v: l.length ? l.filter(x => x.p >= 100).length / l.length * 100 : 0, tip: `${NOM_SECTEUR[s]} : ${l.filter(x => x.p >= 100).length} sur ${l.length} ont atteint le quota` };
     });
-    const html = [etatLivrets(LV), nbIndispo ? `<p class="dash-sub">${n0(nbIndispo)} spécialiste${nbIndispo > 1 ? 's' : ''} en maladie ou en arrêt de travail ${nbIndispo > 1 ? 'sont exclus' : 'est exclu'} de ces statistiques.</p>` : '', kpis([
+    const html = [etatLivrets(LV), nbIndispo ? `<p class="dash-sub">${n0(nbIndispo)} spécialiste${nbIndispo > 1 ? 's' : ''} indisponible${nbIndispo > 1 ? 's' : ''} (maladie, arrêt de travail, suspension d’engagement ou abandon de la spécialité) ${nbIndispo > 1 ? 'sont exclus' : 'est exclu'} de ces statistiques.</p>` : '', kpis([
       kpi('Livrets suivis', n0(A.length), st.secteur ? `secteur ${NOM_SECTEUR[st.secteur]}` : 'personnel actif'),
       kpi('Quota SMPM atteint', pct(avecQ.length ? atteint / avecQ.length * 100 : null), `${n0(atteint)} spécialiste${atteint > 1 ? 's' : ''} sur ${n0(avecQ.length)}${f < 1 ? ' · quota proratisé à la période' : ''}`),
       kpi('Heures SMPM par spécialiste', A.length ? fmtH(sum(lignes, x => x.h) / A.length) : '—', `médiane ${fmtH(median(lignes.map(x => x.h)) || 0)}`, delta(sum(lignes, x => x.h), sum(lignes, x => x.hp))),
@@ -694,9 +694,9 @@
   ];
   const fonctionDe = a => (a.q && a.q.IMP3 ? 'IMP3' : a.q && a.q.IMP2 ? 'IMP2' : 'AUTRE');
   // Indisponibilité (Dashboard.gs, action dash_indispo) : l'agent reste dans les effectifs mais sort des statistiques des livrets
-  const INDISPO = [['', 'Disponible'], ['maladie', 'Maladie'], ['arret', 'Arrêt de travail']];
+  const INDISPO = [['', 'Disponible'], ['maladie', 'Maladie'], ['arret', 'Arrêt de travail'], ['suspension', 'Suspension d’engagement'], ['abandon', 'Abandon de la spécialité']];
   const libIndispo = v => (INDISPO.find(x => x[0] === v) || INDISPO[0])[1];
-  const clsIndispo = a => (a.ind ? `indispo-${a.ind}` : '');   // code couleur : maladie orange, arrêt de travail rouge
+  const clsIndispo = a => (a.ind ? `indispo-${a.ind}` : '');   // code couleur : maladie orange, arrêt rouge, suspension violet, abandon gris
   const nomIndispo = a => `${esc(`${a.n} ${a.p || ''}`.trim())}${a.ind ? ` <span class="pastille-indispo ${a.ind}">${esc(libIndispo(a.ind))}</span>` : ''}`;
   const choixIndispo = (a, P) => `<select class="dash-indispo${a.ind ? ' on ' + a.ind : ''}" data-indispo="${P.agents.indexOf(a)}" aria-label="Statut de ${esc(`${a.n} ${a.p || ''}`.trim())}">${INDISPO.map(([v, l]) => `<option value="${v}"${(a.ind || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${a.ind && a.idd ? ` <small class="muted">depuis le ${esc(fmtDate(a.idd))}</small>` : ''}`;
   async function changerIndispo(sel) {
@@ -740,7 +740,7 @@
     const kp = [
       kpi('Personnel actif', n0(tous), st.secteur ? `secteur ${esc(NOM_SECTEUR[st.secteur])}` : 'toute l’unité'),
       ...FONCTIONS.map(f => kpi(f.nom, n0(parF(f.id)), (f.id === 'IMP2' ? 'titulaires de l’IMP2 sans l’IMP3' : f.id === 'IMP3' ? 'titulaires de l’IMP3' : 'IMP1 ou en formation') + part(parF(f.id)))),
-      kpi('En maladie ou arrêt de travail', n0(indispo.length), `${n0(indispo.filter(a => a.ind === 'maladie').length)} maladie · ${n0(indispo.filter(a => a.ind === 'arret').length)} arrêt · exclus des statistiques des livrets`, '', indispo.length ? 'k-alerte' : ''),
+      kpi('Agents indisponibles', n0(indispo.length), INDISPO.slice(1).map(([v, l]) => ({ l, n: indispo.filter(a => a.ind === v).length })).filter(x => x.n).map(x => `${n0(x.n)} ${esc(x.l.toLowerCase())}`).concat(['exclus des statistiques des livrets']).join(' · '), '', indispo.length ? 'k-alerte' : ''),
     ];
     const ratio = l => (l.IMP3 ? n1(l.IMP2 / l.IMP3) : '—');
     const cartes = [
@@ -758,11 +758,11 @@
       { t: 'Spécialiste', f: nomIndispo }, { t: 'Fonction', f: a => esc(libF(fonctionDe(a))) },
       { t: 'Statut', f: a => choixIndispo(a, P) },
     ], l.L.slice().sort((a, b) => ordreF[fonctionDe(a)] - ordreF[fonctionDe(b)] || String(a.n).localeCompare(String(b.n), 'fr')), { cacheVide: true, cls: clsIndispo }));
-    const tblIndispo = tableau('En maladie ou arrêt de travail', [
+    const tblIndispo = tableau('Agents indisponibles', [
       { t: 'Spécialiste', f: nomIndispo }, { t: 'Secteur', f: a => esc(nomS(a.s)) }, { t: 'Statut', f: a => choixIndispo(a, P) },
     ], indispo.slice().sort((a, b) => String(a.n).localeCompare(String(b.n), 'fr')), { cacheVide: true, ouvert: true, cls: clsIndispo });
     return kpis(kp) + grille(cartes) + grille([tbl]) + tblIndispo
-      + (listes.length ? titreGroupe('Liste par secteur') + '<p class="dash-sub">Colonne « Statut » : placer un agent en maladie ou en arrêt de travail le retire des statistiques des livrets individuels (il reste compté dans les effectifs).</p>' + listes.join('') : '');
+      + (listes.length ? titreGroupe('Liste par secteur') + '<p class="dash-sub">Colonne « Statut » : placer un agent en maladie, en arrêt de travail, en suspension d’engagement ou en abandon de la spécialité le retire des statistiques des livrets individuels (il reste compté dans les effectifs).</p>' + listes.join('') : '');
   }
 
   // ====================== Inventaires ======================
