@@ -45,7 +45,7 @@
   }
 
   // Configuration du tableau de bord (lue par dashboard.js, chargé après ce fichier)
-  window.SMPM_DASH_CFG = { themes: ['inv', 'mat', 'cordes'], action: 'gst_dash', prefKey: 'smpm_gst_dash_pref' };
+  window.SMPM_DASH_CFG = { themes: ['accueil', 'mat', 'cordes', 'inv'], action: 'gst_dash', prefKey: 'smpm_gst_dash_pref' };
   // Interface attendue par dashboard.js (à la place de celle de app.js)
   window.SMPM_APP = {
     api: async (action, payload) => {
@@ -91,6 +91,9 @@
   }
   function ouvrir() {
     show('app');
+    // Aide « Comment lire cet espace ? » ouverte à la première visite sur l'appareil
+    const aide = $('#gst-aide');
+    if (aide && !store.get('smpm_gst_aide_vue')) { aide.open = true; store.set('smpm_gst_aide_vue', '1'); }
     S.ouvert = true;
     if (window.SMPM_DASH) window.SMPM_DASH.open();
   }

@@ -40,15 +40,28 @@
     { id: 'eff', nom: 'Effectifs', sets: ['personnel'], instant: true, // CT et administrateurs (voir themesVisibles)
       ico: ico('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.9.3 5 2.5 5 5.8"/>') },
     // Espace GST seulement (jeu « gst » de Gst.gs)
+    { id: 'accueil', nom: 'L’essentiel', sets: ['inv', 'gst'], gst: true, instant: true,
+      desc: 'Ce qu’il faut retenir aujourd’hui',
+      intro: 'La situation du jour en trois chiffres, puis le détail de ce qui manque et des cordes à examiner. Chaque bouton « Voir… » ouvre l’écran détaillé.',
+      ico: ico('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>') },
     { id: 'mat', nom: 'Matériel', sets: ['inv', 'gst'], gst: true,
+      desc: 'Ce qui manque et ce qui a servi',
+      intro: 'Chaque inventaire compare le matériel présent dans un contenant (sac, caisse, lot) à ce qui est prévu. Cet écran montre ce qui manque aujourd’hui, le matériel utilisé en intervention (OPS) ou en formation (FMPA), et les écarts de la période choisie.',
       ico: ico('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>') },
     { id: 'cordes', nom: 'Cordes', sets: ['inv', 'gst'], gst: true,
+      desc: 'L’état de chaque corde',
+      intro: 'Toutes les cordes en service, avec leur fiche technique, leur âge depuis la fabrication et le nombre de fois où elles ont servi en intervention (OPS) ou en formation (FMPA). Les cordes signalées ou de plus de 10 ans sont à examiner.',
       ico: ico('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/><path d="M20.5 12c0 4.5-2 8-5 9.5"/>') },
   ];
   // Données d'intervention : CT et administrateurs seulement (le serveur refuse aussi le jeu « itv » aux autres)
   const voitItv = () => !!(app() && app().allInterv && app().allInterv());
   // Effectifs : CT et administrateurs seulement
-  const themesVisibles = () => (CFG ? THEMES.filter(t => CFG.themes.includes(t.id))
+  if (CFG) {
+    const inv = THEMES.find(t => t.id === 'inv');
+    inv.desc = 'Les contrôles du matériel réalisés';
+    inv.intro = 'Les contenants des véhicules sont vérifiés régulièrement (inventaire simple, avant et après une formation, après une intervention). Un inventaire est « conforme » quand tout le matériel prévu est présent. Un écart déclenche une alerte, suivie par l’encadrement jusqu’à sa clôture.';
+  }
+  const themesVisibles = () => (CFG ? CFG.themes.map(id => THEMES.find(t => t.id === id)).filter(Boolean)
     : THEMES.filter(t => !t.gst && (!['itv', 'eff'].includes(t.id) || voitItv())));
   const jeux = t => t.sets.filter(s => s !== 'itv' || voitItv());
   const KEY_PREF = (CFG && CFG.prefKey) || 'smpm_dash_pref';        // thème et mode préférés (aucune donnée personnelle)
@@ -827,8 +840,8 @@
         { l: 'À surveiller ou signalée', v: C.filter(c => c.st === 'a_surveiller' || c.an).length, c: ALERTE },
       ])) : '',
       C.length ? carteHtml('Cordes par famille', barres(versItems(compter(C, c => c.f)), { top: 6 })) : '',
-      carteHtml('Utilisations de cordes par mois', colonnes(axe.keys.map(axe.lab), typesSuivi.map((t, i) => ({ nom: t === 'INVENTAIRE' ? 'Inventaire' : t, c: [S1, S2, S3][i], vals: parTemps(axe, SU.filter(s => s.t === t), s => s.n) }))), { large: true, sous: 'Nombre de cordes utilisées (déclarations)' }),
-      C.length ? carteHtml('Cordes les plus utilisées', barres(topCordes, { top: 10, autres: false }), { sous: 'Compteurs OPS + FMPA depuis la mise en service' }) : '',
+      carteHtml('Utilisations de cordes par mois', colonnes(axe.keys.map(axe.lab), typesSuivi.map((t, i) => ({ nom: t === 'INVENTAIRE' ? 'Contrôle d’inventaire' : t === 'OPS' ? 'Intervention (OPS)' : 'Formation (FMPA)', c: [S1, S2, S3][i], vals: parTemps(axe, SU.filter(s => s.t === t), s => s.n) }))), { large: true, sous: 'Nombre de cordes déclarées utilisées, mois par mois' }),
+      C.length ? carteHtml('Cordes les plus utilisées', barres(topCordes, { top: 10, autres: false }), { sous: 'Nombre d’utilisations en intervention et en formation depuis la mise en service' }) : '',
     ]));
     html.push(tableau('Alertes ouvertes', [
       { t: 'Date', f: a => fmtDate(jour(a.d)) }, { t: 'Objet', f: a => esc(a.l || a.t) }, { t: 'Véhicule', f: a => esc((vm[a.v] || {}).l || a.v || '—') }, { t: 'Statut', f: a => esc(a.st || '—') },
@@ -878,40 +891,108 @@
     const axe = axeTemps(r);
     const nbC = new Set(Mm.map(x => x.c)).size;
     const html = [kpis([
-      kpi('Articles manquants à ce jour', n0(Mm.length), `${n0(sum(Mm, x => x.t - x.r))} unité(s) dans ${n0(nbC)} contenant(s), d’après le dernier inventaire`, '', Mm.length ? 'k-alerte' : ''),
-      Ms.length ? kpi('Articles en surplus à ce jour', n0(Ms.length), 'quantité supérieure au contenu théorique') : '',
-      kpi('Utilisations de matériel', n0(U.length), `${n0(U.filter(x => x.u === 'OPS').length)} en OPS · ${n0(U.filter(x => x.u === 'FMPA').length)} en FMPA`, delta(U.length, Up.length, null)),
-      kpi('Écarts constatés', n0(E.length), `lignes d’inventaire non conformes, ${r.lib}`, delta(E.length, Ep.length, false)),
-      kpi('Remarques sur le matériel', n0(L.filter(x => x.rq).length), r.lib),
+      kpi('Articles manquants aujourd’hui', n0(Mm.length), `${n0(sum(Mm, x => x.t - x.r))} pièce(s) à retrouver ou remplacer, dans ${n0(nbC)} contenant(s), d’après le dernier inventaire`, '', Mm.length ? 'k-alerte' : ''),
+      Ms.length ? kpi('Articles en trop aujourd’hui', n0(Ms.length), 'plus de pièces que prévu dans le contenant') : '',
+      kpi('Matériel utilisé', n0(U.length), `${n0(U.filter(x => x.u === 'OPS').length)} fois en intervention (OPS) · ${n0(U.filter(x => x.u === 'FMPA').length)} fois en formation (FMPA), ${r.lib}`, delta(U.length, Up.length, null)),
+      kpi('Écarts constatés', n0(E.length), `articles absents ou en trop lors d’un inventaire, ${r.lib}`, delta(E.length, Ep.length, false)),
+      kpi('Remarques sur le matériel', n0(L.filter(x => x.rq).length), `commentaires laissés pendant les inventaires, ${r.lib}`),
     ])];
     const manqParVeh = versItems(compter(Mm, x => X.veh(x.c)));
     html.push(grille([
       carteHtml('Utilisation du matériel par mois', colonnes(axe.keys.map(axe.lab), [
-        { nom: 'OPS', c: S1, vals: parTemps(axe, U.filter(x => x.u === 'OPS')) },
-        { nom: 'FMPA', c: S2, vals: parTemps(axe, U.filter(x => x.u === 'FMPA')) },
-      ]), { large: true, sous: 'Articles suivis déclarés « utilisés » lors des inventaires' }),
-      carteHtml('Matériel le plus utilisé', barres(versItems(compter(U, x => x.a)), { top: 10 })),
-      carteHtml('Articles le plus souvent en écart', barres(versItems(compter(E, x => x.a)), { top: 10 }), { sous: 'Nombre d’inventaires de la période où l’article était en écart' }),
-      carteHtml('Manquants à ce jour par véhicule', barres(manqParVeh, { vide: 'Aucun article manquant au dernier inventaire.' })),
+        { nom: 'Intervention (OPS)', c: S1, vals: parTemps(axe, U.filter(x => x.u === 'OPS')) },
+        { nom: 'Formation (FMPA)', c: S2, vals: parTemps(axe, U.filter(x => x.u === 'FMPA')) },
+      ]), { large: true, sous: 'Nombre d’articles déclarés « utilisés » lors des inventaires, mois par mois' }),
+      carteHtml('Matériel le plus utilisé', barres(versItems(compter(U, x => x.a)), { top: 10 }), { sous: 'Nombre de fois où l’article a servi sur la période' }),
+      carteHtml('Articles le plus souvent manquants ou en trop', barres(versItems(compter(E, x => x.a)), { top: 10 }), { sous: 'Nombre d’inventaires de la période où la quantité n’était pas la bonne' }),
+      carteHtml('Articles manquants aujourd’hui, par véhicule', barres(manqParVeh, { vide: 'Aucun article manquant au dernier inventaire.' })),
     ]));
     const triM = M.slice().sort((a, b) => X.veh(a.c).localeCompare(X.veh(b.c), 'fr') || X.cont(a.c).localeCompare(X.cont(b.c), 'fr', { numeric: true }) || a.a.localeCompare(b.a, 'fr'));
-    html.push(tableau('Matériel manquant ou en surplus à ce jour', [
+    html.push(tableau('Liste du matériel manquant ou en trop aujourd’hui', [
       { t: 'Véhicule', f: x => esc(X.veh(x.c)) }, { t: 'Contenant', f: x => esc(X.cont(x.c)) }, { t: 'Article', f: x => esc(x.a) },
-      { t: 'Constaté / théorique', f: x => `${n0(x.r)} / ${n0(x.t)}`, cls: 'num' },
-      { t: 'Écart', f: x => `<span class="pastille ${x.r < x.t ? 'faible' : 'moyen'}">${x.r - x.t > 0 ? '+' : ''}${n0(x.r - x.t)}</span>`, cls: 'num' },
-      { t: 'Inventaire du', f: x => fmtDate(jour(x.d)) }, { t: 'Remarque', f: x => esc(x.rq || '') },
+      { t: 'Présent / prévu', f: x => `${n0(x.r)} / ${n0(x.t)}`, cls: 'num' },
+      { t: 'Écart', f: x => `<span class="pastille ${x.r < x.t ? 'faible' : 'moyen'}">${x.r < x.t ? `manque ${n0(x.t - x.r)}` : `${n0(x.r - x.t)} en trop`}</span>` },
+      { t: 'Constaté le', f: x => fmtDate(jour(x.d)) }, { t: 'Remarque', f: x => esc(x.rq || '') },
     ], triM, { ouvert: true }) + (triM.length ? csvBouton('manquants', `Materiel_manquant_SMPM84_${auj()}.csv`,
-      [['Véhicule', 'Contenant', 'Article', 'Constaté', 'Théorique', 'Écart', 'Inventaire du', 'Remarque']]
+      [['Véhicule', 'Contenant', 'Article', 'Présent', 'Prévu', 'Écart (négatif = manque)', 'Constaté le', 'Remarque']]
         .concat(triM.map(x => [X.veh(x.c), X.cont(x.c), x.a, x.r, x.t, x.r - x.t, fmtDate(jour(x.d)), x.rq || '']))) : ''));
     const triL = L.slice().sort((a, b) => (a.d < b.d ? 1 : -1));
-    html.push(tableau('Utilisations, écarts et remarques de la période', [
+    html.push(tableau('Historique de la période : matériel utilisé, écarts et remarques', [
       { t: 'Date', f: x => fmtDate(jour(x.d)) }, { t: 'Véhicule', f: x => esc(X.veh(x.c)) }, { t: 'Contenant', f: x => esc(X.cont(x.c)) },
-      { t: 'Article', f: x => esc(x.a) }, { t: 'Utilisation', f: x => esc(x.u || '') },
-      { t: 'Constaté / théorique', f: x => (x.r !== x.t ? `<span class="pastille faible">${n0(x.r)} / ${n0(x.t)}</span>` : `${n0(x.r)} / ${n0(x.t)}`), cls: 'num' },
+      { t: 'Article', f: x => esc(x.a) }, { t: 'Utilisé en', f: x => esc(x.u === 'OPS' ? 'Intervention (OPS)' : x.u === 'FMPA' ? 'Formation (FMPA)' : x.u || '') },
+      { t: 'Présent / prévu', f: x => (x.r !== x.t ? `<span class="pastille faible">${n0(x.r)} / ${n0(x.t)}</span>` : `${n0(x.r)} / ${n0(x.t)}`), cls: 'num' },
       { t: 'Remarque', f: x => esc(x.rq || '') },
     ], triL, { max: 400 }) + (triL.length ? csvBouton('lignes', `Utilisation_materiel_SMPM84_${r.du}_${r.au}.csv`,
-      [['Date', 'Véhicule', 'Contenant', 'Article', 'Utilisation', 'Constaté', 'Théorique', 'Remarque']]
+      [['Date', 'Véhicule', 'Contenant', 'Article', 'Utilisé en', 'Présent', 'Prévu', 'Remarque']]
         .concat(triL.map(x => [fmtDate(jour(x.d)), X.veh(x.c), X.cont(x.c), x.a, x.u || '', x.r, x.t, x.rq || '']))) : ''));
+    return html.join('');
+  }
+
+  // Espace GST › L'essentiel : ce qu'il faut retenir aujourd'hui, en phrases simples, avec accès direct au détail
+  function vueAccueil(D) {
+    const V = D.inv, G = D.gst;
+    const e = erreurJeu('Inventaires', V) || erreurJeu('Matériel', G); if (e) return e;
+    const X = ctxInv(V);
+    const pl = (n, s, p) => `${n0(n)} ${n > 1 ? (p || s + 's') : s}`;
+    // Matériel manquant au dernier inventaire de chaque contenant
+    const Mm = G.manq.filter(x => X.okC(x.c) && x.r < x.t);
+    const vehM = [...new Set(Mm.map(x => X.veh(x.c)))];
+    // Cordes demandant une attention
+    const C = G.cordes.filter(c => !st.secteur || c.s === st.secteur);
+    C.forEach(c => { c.age = ageCorde(c.fab); });
+    const attn = C.filter(c => c.st === 'a_surveiller' || c.an || (c.age != null && c.age > 10));
+    // Contenants non vérifiés depuis plus de 30 jours
+    const dernier = {};
+    V.inv.forEach(i => { const j = jour(i.d); if (!dernier[i.c] || j > dernier[i.c]) dernier[i.c] = j; });
+    const conts = V.cont.filter(c => X.okV(c.v));
+    const ageJ = c => (dernier[c.id] ? Math.round((new Date(auj()) - new Date(dernier[c.id])) / 864e5) : null);
+    const vieux = conts.filter(c => { const a = ageJ(c); return a == null || a > 30; });
+    const ouvertes = V.al.filter(a => a.st !== 'close' && X.okV(a.v));
+
+    const constat = (etat, titre, nombre, phrase, goto, bouton) => `<section class="gst-constat ${etat}">
+      <p class="gst-c-t">${esc(titre)}</p><p class="gst-c-n">${nombre}</p><p class="gst-c-p">${phrase}</p>
+      <button type="button" class="gst-c-b" data-goto="${goto}">${esc(bouton)} →</button></section>`;
+    const html = ['<div class="gst-constats">',
+      constat(Mm.length ? 'alerte' : 'ok', 'Matériel manquant', n0(Mm.length),
+        Mm.length ? `${pl(Mm.length, 'article manque', 'articles manquent')} aujourd’hui dans ${pl(vehM.length, 'véhicule')}, d’après le dernier inventaire de chaque contenant.`
+          : 'Rien ne manque au dernier inventaire de chaque contenant.', 'mat', 'Voir le matériel'),
+      constat(attn.length ? 'alerte' : 'ok', 'Cordes à examiner', n0(attn.length),
+        attn.length ? `${pl(attn.length, 'corde demande', 'cordes demandent')} une attention : signalée(s) à surveiller ou âgée(s) de plus de 10 ans.`
+          : `Les ${n0(C.length)} cordes en service sont en bon état apparent et ont moins de 10 ans.`, 'cordes', 'Voir les cordes'),
+      constat(vieux.length || ouvertes.length ? 'moyen' : 'ok', 'Inventaires en retard', n0(vieux.length),
+        `${vieux.length ? `${pl(vieux.length, 'contenant n’a pas été vérifié', 'contenants n’ont pas été vérifiés')} depuis plus de 30 jours (sur ${n0(conts.length)})` : `Les ${n0(conts.length)} contenants ont été vérifiés ces 30 derniers jours`}.`
+          + (ouvertes.length ? ` ${pl(ouvertes.length, 'alerte d’inventaire est', 'alertes d’inventaire sont')} en cours de traitement.` : ''), 'inv', 'Voir les inventaires'),
+      '</div>'];
+
+    // Matériel manquant, véhicule par véhicule
+    html.push('<h2 class="dash-group">Matériel à retrouver ou à remplacer, véhicule par véhicule</h2>');
+    if (!Mm.length) html.push('<p class="dash-vide">Aucun article manquant au dernier inventaire.</p>');
+    else {
+      const parV = {};
+      Mm.forEach(x => { (parV[X.veh(x.c)] = parV[X.veh(x.c)] || []).push(x); });
+      html.push('<div class="gst-listes">' + Object.keys(parV).sort((a, b) => a.localeCompare(b, 'fr')).map(v => {
+        const L = parV[v].sort((a, b) => X.cont(a.c).localeCompare(X.cont(b.c), 'fr', { numeric: true }) || a.a.localeCompare(b.a, 'fr'));
+        return `<section class="gst-liste"><h3>${esc(v)} <span>${pl(L.length, 'article')}</span></h3><ul>${L.map(x => `<li>
+          <strong>Il manque ${n0(x.t - x.r)} × ${esc(x.a)}</strong>
+          <span>dans « ${esc(X.cont(x.c))} » · ${n0(x.r)} présent${x.r > 1 ? 's' : ''} sur ${n0(x.t)} prévu${x.t > 1 ? 's' : ''} · constaté le ${fmtDate(jour(x.d))}</span>
+          ${x.rq ? `<em>Remarque : « ${esc(x.rq)} »</em>` : ''}</li>`).join('')}</ul></section>`;
+      }).join('') + '</div>');
+    }
+
+    // Cordes à examiner
+    html.push('<h2 class="dash-group">Cordes à examiner</h2>');
+    if (!attn.length) html.push('<p class="dash-vide">Aucune corde à examiner.</p>');
+    else {
+      const tri = attn.slice().sort((a, b) => ((b.st === 'a_surveiller' || b.an ? 1 : 0) - (a.st === 'a_surveiller' || a.an ? 1 : 0)) || (b.age || 0) - (a.age || 0));
+      html.push('<div class="gst-cordes">' + tri.map(c => {
+        const raisons = [];
+        if (c.st === 'a_surveiller' || c.an) raisons.push(`<span class="pastille moyen">${esc(c.an && c.an !== 'À surveiller' ? 'Signalée : ' + c.an : 'Mise sous surveillance')}</span>`);
+        if (c.age != null && c.age > 10) raisons.push(`<span class="pastille faible">${n0(Math.floor(c.age))} ans depuis la fabrication</span>`);
+        const fiche = [c.lg && c.lg + ' m', c.dm && c.dm + ' mm', c.fa, c.mo].filter(Boolean).join(' · ');
+        return `<div class="gst-corde"><p><strong>Corde ${esc(c.f)} n° ${n0(c.n)}</strong> <span class="muted">${esc(NOM_SECTEUR[c.s] || c.s || '')}</span></p>
+          <p>${raisons.join(' ')}</p><p class="muted small">${esc(fiche || 'Fiche technique non renseignée')} · ${n0((c.cpt.OPS || 0) + (c.cpt.FMPA || 0))} utilisation(s) depuis la mise en service${c.der ? ' · dernière le ' + fmtDate(jour(c.der)) : ''}</p></div>`;
+      }).join('') + '</div>');
+    }
     return html.join('');
   }
 
@@ -947,11 +1028,11 @@
     const axe = axeTemps(r);
     const html = [kpis([
       kpi('Cordes en service', n0(C.length), st.secteur ? 'du secteur' : 'toutes familles'),
-      kpi('À surveiller ou signalées', n0(surv.length), 'à ce jour', '', surv.length ? 'k-alerte' : ''),
+      kpi('À surveiller ou signalées', n0(surv.length), 'usure ou anomalie signalée par les équipes, à ce jour', '', surv.length ? 'k-alerte' : ''),
       kpi('Âge moyen', dates.length ? `${n1(sum(dates, c => c.age) / dates.length)} ans` : '—', `depuis la fabrication (${n0(dates.length)} corde${dates.length > 1 ? 's' : ''} datée${dates.length > 1 ? 's' : ''})`),
-      kpi('Plus de 10 ans', n0(vieilles.length), 'depuis la date de fabrication', '', vieilles.length ? 'k-alerte' : ''),
-      kpi('Utilisations de cordes', n0(nU), `OPS et FMPA, ${r.lib}`, delta(nU, nUp, null)),
-      kpi('Sans utilisation depuis 1 an', n0(dormantes.length), 'ni OPS, ni FMPA, ni contrôle'),
+      kpi('Plus de 10 ans', n0(vieilles.length), 'depuis la date de fabrication : à examiner pour une éventuelle réforme', '', vieilles.length ? 'k-alerte' : ''),
+      kpi('Utilisations de cordes', n0(nU), `en intervention (OPS) et en formation (FMPA), ${r.lib}`, delta(nU, nUp, null)),
+      kpi('Inutilisées depuis 1 an', n0(dormantes.length), 'ni intervention, ni formation, ni contrôle depuis 12 mois'),
     ])];
     const ages = [
       { l: '≤ 3 ans', v: dates.filter(c => c.age <= 3).length, c: BON },
@@ -970,8 +1051,8 @@
       ])),
       carteHtml('Cordes par famille et secteur', barres(versItems(compter(C, c => c.f + (c.s && c.s !== c.f ? ' – ' + (NOM_SECTEUR[c.s] || c.s) : ''))), { top: 8 })),
       carteHtml('Cordes par longueur', barres(versItems(compter(C, c => (c.lg ? `${c.lg} m` : 'Non renseignée'))), { top: 8 })),
-      carteHtml('Utilisations de cordes par mois', colonnes(axe.keys.map(axe.lab), typesSuivi.map((t, i) => ({ nom: t === 'INVENTAIRE' ? 'Inventaire' : t, c: [S1, S2, S3][i], vals: parTemps(axe, SU.filter(s => s.t === t), s => s.n) }))), { large: true, sous: 'Nombre de cordes utilisées (déclarations)' }),
-      carteHtml('Cordes les plus utilisées', barres(top, { top: 10, autres: false }), { sous: 'Compteurs OPS + FMPA depuis la mise en service' }),
+      carteHtml('Utilisations de cordes par mois', colonnes(axe.keys.map(axe.lab), typesSuivi.map((t, i) => ({ nom: t === 'INVENTAIRE' ? 'Contrôle d’inventaire' : t === 'OPS' ? 'Intervention (OPS)' : 'Formation (FMPA)', c: [S1, S2, S3][i], vals: parTemps(axe, SU.filter(s => s.t === t), s => s.n) }))), { large: true, sous: 'Nombre de cordes déclarées utilisées, mois par mois' }),
+      carteHtml('Cordes les plus utilisées', barres(top, { top: 10, autres: false }), { sous: 'Nombre d’utilisations en intervention et en formation depuis la mise en service' }),
     ]));
     const tri = C.slice().sort((a, b) => (a.f === b.f ? a.n - b.n : a.f < b.f ? -1 : 1));
     const ctl = c => `${c.cpt.TACTILE || 0} / ${c.cpt.VISUEL || 0} / ${c.cpt.NETTOYAGE || 0}`;
@@ -982,12 +1063,12 @@
       { t: 'Fabricant / modèle', f: c => esc([c.fa, c.mo].filter(Boolean).join(' · ') || '—') }, { t: 'N° de série', f: c => esc(c.se || '—') },
       { t: 'Fabrication', f: c => esc(dateCorde(c.fab)) }, { t: 'Mise en service', f: c => esc(dateCorde(c.ms)) },
       { t: 'Âge', f: c => (c.age == null ? '—' : `<span class="pastille ${c.age > 10 ? 'faible' : c.age > 6 ? 'moyen' : 'bon'}">${n1(c.age)} an${c.age >= 2 ? 's' : ''}</span>`), cls: 'num' },
-      { t: 'OPS', f: c => n0(c.cpt.OPS), cls: 'num' }, { t: 'FMPA', f: c => n0(c.cpt.FMPA), cls: 'num' },
-      { t: 'Contrôles T / V / N', f: c => ctl(c), cls: 'num' },
-      { t: 'Dernière utilisation', f: c => fmtDate(jour(c.der)) }, { t: 'Anomalie', f: c => esc(c.an && c.an !== 'À surveiller' ? c.an : '') },
+      { t: 'Interventions (OPS)', f: c => n0(c.cpt.OPS), cls: 'num' }, { t: 'Formations (FMPA)', f: c => n0(c.cpt.FMPA), cls: 'num' },
+      { t: 'Contrôles tactile / visuel / nettoyage', f: c => ctl(c), cls: 'num' },
+      { t: 'Dernière utilisation', f: c => fmtDate(jour(c.der)) }, { t: 'Anomalie signalée', f: c => esc(c.an && c.an !== 'À surveiller' ? c.an : '') },
     ], tri, { ouvert: true }) + (tri.length ? csvBouton('cordes', `Parc_cordes_SMPM84_${auj()}.csv`,
       [['Famille', 'Numéro', 'Secteur', 'Statut', 'Longueur (m)', 'Diamètre (mm)', 'Type', 'Fabricant', 'Modèle', 'N° de série', 'N° TEXIS / TECHSYS',
-        'Fabrication', 'Mise en service', 'Âge (ans)', 'Caserne', 'OPS', 'FMPA', 'Inventaire', 'Contrôle tactile', 'Contrôle visuel', 'Nettoyage', 'Dernière utilisation', 'Anomalie']]
+        'Fabrication', 'Mise en service', 'Âge (ans)', 'Caserne', 'Interventions (OPS)', 'Formations (FMPA)', 'Contrôles d’inventaire', 'Contrôle tactile', 'Contrôle visuel', 'Nettoyage', 'Dernière utilisation', 'Anomalie signalée']]
         .concat(tri.map(c => [c.f, c.n, NOM_SECTEUR[c.s] || c.s || '', STATUT_CORDE(c), c.lg, c.dm, c.ty, c.fa, c.mo, c.se, c.tx, dateCorde(c.fab), dateCorde(c.ms),
           c.age == null ? '' : String(Math.round(c.age * 10) / 10).replace('.', ','), c.ca, c.cpt.OPS || 0, c.cpt.FMPA || 0, c.cpt.INVENTAIRE || 0,
           c.cpt.TACTILE || 0, c.cpt.VISUEL || 0, c.cpt.NETTOYAGE || 0, c.der ? fmtDate(jour(c.der)) : '', c.an || '']))) : ''));
@@ -1058,7 +1139,8 @@
     const box = $('#dash-paysage');
     if (!box) return;
     const ouvert = !$('#tab-cs-tableau').hidden;
-    box.hidden = !(ouvert && mqPortrait.matches && !portraitIgnore);
+    // Espace GST : « L'essentiel » se lit très bien en portrait, le mode paysage n'est proposé que pour les écrans détaillés
+    box.hidden = !(ouvert && mqPortrait.matches && !portraitIgnore && !(CFG && st.theme === 'accueil'));
     const btn = $('#dash-rotation');
     if (btn) btn.hidden = !(document.documentElement.requestFullscreen && screen.orientation && screen.orientation.lock);
   }
@@ -1103,6 +1185,8 @@
     $('#dash-body').addEventListener('click', e => {
       const x = e.target.closest('[data-csv]');
       if (x) { telechargerCsv(x.dataset.csv); return; }
+      const g = e.target.closest('[data-goto]');
+      if (g) { st.theme = g.dataset.goto; sauverPref(); charger(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
       const b = e.target.closest('.dash-agent');
       if (b) ouvrirAgent(Number(b.dataset.agent));
     });
@@ -1135,7 +1219,7 @@
   function majFiltres() {
     const vis = themesVisibles(), th = $('#dash-themes');
     if (th.dataset.ids !== vis.map(t => t.id).join()) {
-      th.innerHTML = vis.map(t => `<button type="button" role="tab" data-theme="${t.id}">${t.ico}<span>${esc(t.nom)}</span></button>`).join('');
+      th.innerHTML = vis.map(t => `<button type="button" role="tab" data-theme="${t.id}">${t.ico}<span>${esc(t.nom)}${CFG && t.desc ? `<small>${esc(t.desc)}</small>` : ''}</span></button>`).join('');
       th.dataset.ids = vis.map(t => t.id).join();
     }
     st.theme = theme().id;
@@ -1175,6 +1259,7 @@
       else if (t.id === 'neige') html = vueSpecialite(D, r, rp, 'NEIGE');
       else if (t.id === 'speleo') html = vueSpecialite(D, r, rp, 'ISS');
       else if (t.id === 'eff') html = vueEffectifs(D);
+      else if (t.id === 'accueil') html = vueAccueil(D);
       else if (t.id === 'mat') html = vueMat(D, r, rp);
       else if (t.id === 'cordes') html = vueCordes(D, r, rp);
       else html = vueInv(D, r, rp);
@@ -1182,8 +1267,9 @@
       console.error(e);
       html = `<p class="dash-err">Erreur d’affichage : ${esc(e.message)}</p>`;
     }
-    body.innerHTML = `<p class="dash-titre">${t.ico}<strong>${esc(t.nom)}</strong><span>${esc(t.instant ? 'au ' + fmtDate(auj()) : r.lib)}${st.secteur && !['neige', 'speleo'].includes(t.id) ? ' · secteur ' + esc(NOM_SECTEUR[st.secteur]) : ''}</span></p>${html}`;
+    body.innerHTML = `<p class="dash-titre">${t.ico}<strong>${esc(t.nom)}</strong><span>${esc(t.instant ? 'au ' + fmtDate(auj()) : r.lib)}${st.secteur && !['neige', 'speleo'].includes(t.id) ? ' · secteur ' + esc(NOM_SECTEUR[st.secteur]) : ''}</span></p>${CFG && t.intro ? `<p class="dash-intro">${esc(t.intro)}</p>` : ''}${html}`;
     monterCarte();
+    if (CFG) majPaysage();
     const plus = Math.min(...jeux(t).map(s => (cache[s] ? cache[s].t : Date.now())));
     $('#dash-maj').textContent = 'Données du ' + new Date(plus).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
   }

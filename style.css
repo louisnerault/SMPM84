@@ -3191,3 +3191,42 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 body.gst-page.rh-connecte main { max-width: min(1560px, 96vw); }
 .gst-page .dash-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; }
 .dash-csv-l { margin: -4px 0 12px; text-align: right; }
+
+/* Espace GST : interface explicite (accroche, aide, écrans décrits, L'essentiel) */
+.gst-page .dash-head { flex-wrap: wrap; }
+.gst-accroche { flex-basis: 100%; margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
+.gst-page .dash-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; }
+.gst-page .dash-themes button { justify-content: flex-start; text-align: left; min-height: 64px; padding: 10px 12px; }
+.gst-page .dash-themes button span { display: flex; flex-direction: column; white-space: normal; font-weight: 700; }
+.gst-page .dash-themes button small { font-weight: 500; font-size: .78rem; opacity: .8; line-height: 1.25; }
+@media (max-width: 700px) { .gst-page .dash-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gst-aide { margin: 12px 0 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.gst-aide summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; cursor: pointer; font-weight: 600; color: var(--primary); }
+.gst-aide-corps { padding: 0 16px 12px; font-size: .92rem; line-height: 1.5; }
+.gst-aide dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 0; }
+.gst-aide dt { font-weight: 700; }
+.gst-aide dd { margin: 0; color: var(--muted); }
+@media (max-width: 600px) { .gst-aide dl { grid-template-columns: 1fr; gap: 2px; } .gst-aide dd { margin-bottom: 8px; } }
+.dash-intro { margin: -4px 0 14px; padding: 10px 14px; border-left: 4px solid var(--primary); background: var(--card); border-radius: 0 var(--radius) var(--radius) 0; font-size: .92rem; line-height: 1.45; }
+.gst-constats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
+@media (max-width: 800px) { .gst-constats { grid-template-columns: 1fr; } }
+.gst-constat { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); border-top: 6px solid var(--good); }
+.gst-constat.alerte { border-top-color: var(--bad); }
+.gst-constat.moyen { border-top-color: var(--warn); }
+.gst-c-t { margin: 0; font-weight: 700; font-size: 1rem; }
+.gst-c-n { margin: 0; font-size: 2.4rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.gst-constat.alerte .gst-c-n { color: var(--bad); }
+.gst-c-p { margin: 0; flex: 1; line-height: 1.4; }
+.gst-c-b { align-self: flex-start; margin-top: 8px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--primary); background: transparent; color: var(--primary); font-weight: 700; cursor: pointer; }
+.gst-c-b:hover { background: var(--primary); color: #fff; }
+.gst-listes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.gst-liste { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.gst-liste h3 { margin: 0 0 6px; font-size: 1.05rem; display: flex; justify-content: space-between; gap: 8px; }
+.gst-liste h3 span { color: var(--bad); font-size: .85rem; font-weight: 700; }
+.gst-liste ul { list-style: none; margin: 0; padding: 0; }
+.gst-liste li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); }
+.gst-liste li span { color: var(--muted); font-size: .85rem; }
+.gst-liste li em { font-size: .85rem; }
+.gst-cordes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.gst-corde { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.gst-corde p { margin: 3px 0; }
