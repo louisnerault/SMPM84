@@ -181,7 +181,7 @@
     if (!rows.length) return o.cacheVide ? '' : `<details class="dash-det"><summary>${esc(titre)} (0)</summary>${vide()}</details>`;
     const max = o.max || Infinity;
     return `<details class="dash-det"${o.ouvert ? ' open' : ''}><summary>${esc(titre)} (${rows.length})</summary><div class="dash-tbl-wrap"><table class="dash-tbl"><thead><tr>${cols.map(c => `<th class="${c.cls || ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
-      <tbody>${rows.slice(0, max).map(r => `<tr>${cols.map(c => `<td class="${c.cls || ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <tbody>${rows.slice(0, max).map(r => `<tr${o.cls ? ` class="${o.cls(r) || ''}"` : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       ${rows.length > max ? `<p class="muted small">${rows.length - max} ligne(s) non affichée(s).</p>` : ''}</details>`;
   }
 
@@ -696,7 +696,9 @@
   // Indisponibilité (Dashboard.gs, action dash_indispo) : l'agent reste dans les effectifs mais sort des statistiques des livrets
   const INDISPO = [['', 'Disponible'], ['maladie', 'Maladie'], ['arret', 'Arrêt de travail']];
   const libIndispo = v => (INDISPO.find(x => x[0] === v) || INDISPO[0])[1];
-  const choixIndispo = (a, P) => `<select class="dash-indispo${a.ind ? ' on' : ''}" data-indispo="${P.agents.indexOf(a)}" aria-label="Statut de ${esc(`${a.n} ${a.p || ''}`.trim())}">${INDISPO.map(([v, l]) => `<option value="${v}"${(a.ind || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${a.ind && a.idd ? ` <small class="muted">depuis le ${esc(fmtDate(a.idd))}</small>` : ''}`;
+  const clsIndispo = a => (a.ind ? `indispo-${a.ind}` : '');   // code couleur : maladie orange, arrêt de travail rouge
+  const nomIndispo = a => `${esc(`${a.n} ${a.p || ''}`.trim())}${a.ind ? ` <span class="pastille-indispo ${a.ind}">${esc(libIndispo(a.ind))}</span>` : ''}`;
+  const choixIndispo = (a, P) => `<select class="dash-indispo${a.ind ? ' on ' + a.ind : ''}" data-indispo="${P.agents.indexOf(a)}" aria-label="Statut de ${esc(`${a.n} ${a.p || ''}`.trim())}">${INDISPO.map(([v, l]) => `<option value="${v}"${(a.ind || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${a.ind && a.idd ? ` <small class="muted">depuis le ${esc(fmtDate(a.idd))}</small>` : ''}`;
   async function changerIndispo(sel) {
     const P = (cache.personnel || {}).d;
     const a = P && P.agents && P.agents[Number(sel.dataset.indispo)];
@@ -753,12 +755,12 @@
     const ordreF = { IMP3: 0, IMP2: 1, AUTRE: 2 };
     const libF = id => FONCTIONS.find(f => f.id === id).court;
     const listes = lignes.filter(l => l.tot).map(l => tableau(`Personnel actif – ${l.nom}`, [
-      { t: 'Spécialiste', f: a => esc(`${a.n} ${a.p || ''}`.trim()) }, { t: 'Fonction', f: a => esc(libF(fonctionDe(a))) },
+      { t: 'Spécialiste', f: nomIndispo }, { t: 'Fonction', f: a => esc(libF(fonctionDe(a))) },
       { t: 'Statut', f: a => choixIndispo(a, P) },
-    ], l.L.slice().sort((a, b) => ordreF[fonctionDe(a)] - ordreF[fonctionDe(b)] || String(a.n).localeCompare(String(b.n), 'fr')), { cacheVide: true }));
+    ], l.L.slice().sort((a, b) => ordreF[fonctionDe(a)] - ordreF[fonctionDe(b)] || String(a.n).localeCompare(String(b.n), 'fr')), { cacheVide: true, cls: clsIndispo }));
     const tblIndispo = tableau('En maladie ou arrêt de travail', [
-      { t: 'Spécialiste', f: a => esc(`${a.n} ${a.p || ''}`.trim()) }, { t: 'Secteur', f: a => esc(nomS(a.s)) }, { t: 'Statut', f: a => choixIndispo(a, P) },
-    ], indispo.slice().sort((a, b) => String(a.n).localeCompare(String(b.n), 'fr')), { cacheVide: true, ouvert: true });
+      { t: 'Spécialiste', f: nomIndispo }, { t: 'Secteur', f: a => esc(nomS(a.s)) }, { t: 'Statut', f: a => choixIndispo(a, P) },
+    ], indispo.slice().sort((a, b) => String(a.n).localeCompare(String(b.n), 'fr')), { cacheVide: true, ouvert: true, cls: clsIndispo });
     return kpis(kp) + grille(cartes) + grille([tbl]) + tblIndispo
       + (listes.length ? titreGroupe('Liste par secteur') + '<p class="dash-sub">Colonne « Statut » : placer un agent en maladie ou en arrêt de travail le retire des statistiques des livrets individuels (il reste compté dans les effectifs).</p>' + listes.join('') : '');
   }

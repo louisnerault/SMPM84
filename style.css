@@ -2223,7 +2223,19 @@ body.doc-ouvert { overflow: hidden; }
 .dash-tbl td { border-bottom: 1px solid var(--grid); padding: 6px 8px; }
 .dash-tbl .dash-tot td { border-top: 2px solid var(--line); }
 .dash-tbl select.dash-indispo { font: inherit; font-size: .82rem; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
-.dash-tbl select.dash-indispo.on { border-color: var(--bad); color: var(--bad); font-weight: 600; }
+.dash-tbl select.dash-indispo.on { font-weight: 600; }
+/* Code couleur maladie (orange) / arrêt de travail (rouge) */
+.dash-tbl select.dash-indispo.maladie { border-color: #d97706; color: #b45309; }
+.dash-tbl select.dash-indispo.arret { border-color: #c0182f; color: #c0182f; }
+.dash-tbl tr.indispo-maladie td { background: rgba(217, 119, 6, .12); }
+.dash-tbl tr.indispo-maladie td:first-child { box-shadow: inset 4px 0 0 #d97706; }
+.dash-tbl tr.indispo-arret td { background: rgba(192, 24, 47, .10); }
+.dash-tbl tr.indispo-arret td:first-child { box-shadow: inset 4px 0 0 #c0182f; }
+.pastille-indispo { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: #fff; vertical-align: middle; }
+.pastille-indispo.maladie { background: #d97706; }
+.pastille-indispo.arret { background: #c0182f; }
+:where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.maladie { color: #f59e0b; }
+:where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.arret { color: #ff6b7d; }
 .dash-tbl .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pastille { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .78rem; font-weight: 700; }
 .pastille.bon { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--ok); }
