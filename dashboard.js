@@ -698,24 +698,31 @@
   const libIndispo = v => (INDISPO.find(x => x[0] === v) || INDISPO[0])[1];
   const clsIndispo = a => (a.ind ? `indispo-${a.ind}` : '');   // code couleur : maladie orange, arrêt rouge, suspension violet, abandon gris
   const nomIndispo = a => `${esc(`${a.n} ${a.p || ''}`.trim())}${a.ind ? ` <span class="pastille-indispo ${a.ind}">${esc(libIndispo(a.ind))}</span>` : ''}`;
-  const choixIndispo = (a, P) => `<select class="dash-indispo${a.ind ? ' on ' + a.ind : ''}" data-indispo="${P.agents.indexOf(a)}" aria-label="Statut de ${esc(`${a.n} ${a.p || ''}`.trim())}">${INDISPO.map(([v, l]) => `<option value="${v}"${(a.ind || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${a.ind && a.idd ? ` <small class="muted">depuis le ${esc(fmtDate(a.idd))}</small>` : ''}`;
-  async function changerIndispo(sel) {
+  const choixIndispo = (a, P) => `<select class="dash-indispo${a.ind ? ' on ' + a.ind : ''}" data-indispo="${P.agents.indexOf(a)}" aria-label="Statut de ${esc(`${a.n} ${a.p || ''}`.trim())}">${INDISPO.map(([v, l]) => `<option value="${v}"${(a.ind || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>${a.ind ? ` <label class="dash-indispo-depuis">depuis le <input type="date" class="dash-indispo-date" data-indispo="${P.agents.indexOf(a)}" value="${esc(a.idd || '')}" max="${auj()}" aria-label="Date de début du statut de ${esc(`${a.n} ${a.p || ''}`.trim())}"></label>` : ''}`;
+  // Changement de statut (menu) ou de date de début (champ date) d'un agent
+  async function changerIndispo(el) {
     const P = (cache.personnel || {}).d;
-    const a = P && P.agents && P.agents[Number(sel.dataset.indispo)];
+    const a = P && P.agents && P.agents[Number(el.dataset.indispo)];
     if (!a) return;
-    const statut = sel.value, avant = a.ind || '';
-    sel.disabled = true;
+    const date = el.classList.contains('dash-indispo-date');
+    if (date && (!el.value || el.value > auj())) { el.value = a.idd || ''; $('#dash-state').textContent = 'Date de début invalide (pas de date future).'; return; }
+    const statut = date ? (a.ind || '') : el.value, avant = date ? (a.idd || '') : (a.ind || '');
+    // Champ date : même statut, seule la date de début change ; menu : nouveau statut, daté du jour
+    const depuis = date ? el.value : '';
+    el.disabled = true;
     $('#dash-state').textContent = 'Enregistrement…';
     try {
-      const res = await app().api('dash_indispo', { token: app().token(), id: a.id || '', nom: a.n, statut });
+      const res = await app().api('dash_indispo', { token: app().token(), id: a.id || '', nom: a.n, statut, depuis });
       a.ind = res.ind || ''; a.idd = res.idd || '';
       const LV = (cache.livrets || {}).d;
       if (LV && LV.agents) LV.agents.forEach(x => { if ((a.id && x.id === a.id) || (!a.id && x.n === a.n && x.p === a.p)) x.ind = a.ind; });
-      $('#dash-state').textContent = a.ind ? `${a.n} ${a.p || ''} : ${libIndispo(a.ind).toLowerCase()} — retiré des statistiques des livrets.` : `${a.n} ${a.p || ''} : de nouveau disponible.`;
+      const qui = `${a.n} ${a.p || ''}`.trim();
+      $('#dash-state').textContent = date ? `${qui} : ${libIndispo(a.ind).toLowerCase()} depuis le ${fmtDate(a.idd)}.`
+        : a.ind ? `${qui} : ${libIndispo(a.ind).toLowerCase()} — retiré des statistiques des livrets.` : `${qui} : de nouveau disponible.`;
       rendre();
     } catch (e) {
       if ((app().AUTH_ERRORS || []).includes(e.message)) { app().logout(); return; }
-      sel.value = avant; sel.disabled = false;
+      el.value = avant; el.disabled = false;
       $('#dash-state').textContent = e instanceof app().NetworkError ? app().netLabel() + ' : statut non enregistré.' : e.message;
     }
   }
@@ -936,7 +943,7 @@
       if (b) ouvrirAgent(Number(b.dataset.agent));
     });
     $('#dash-body').addEventListener('change', e => {
-      const sel = e.target.closest('select.dash-indispo');
+      const sel = e.target.closest('select.dash-indispo, input.dash-indispo-date');
       if (sel) changerIndispo(sel);
     });
     $('#dash-refresh').addEventListener('click', () => charger(true));

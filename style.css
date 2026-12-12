@@ -2236,6 +2236,8 @@ body.doc-ouvert { overflow: hidden; }
 .pastille-indispo.arret { background: #c0182f; }
 .pastille-indispo.suspension { background: #7c3aed; }
 .pastille-indispo.abandon { background: #6b7280; }
+.dash-indispo-depuis { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.dash-indispo-date { font: inherit; font-size: .8rem; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink, inherit); }
 .dash-tbl select.dash-indispo.suspension { border-color: #7c3aed; color: #6d28d9; }
 .dash-tbl select.dash-indispo.abandon { border-color: #6b7280; color: #4b5563; }
 .dash-tbl tr.indispo-suspension td { background: rgba(124, 58, 237, .10); }

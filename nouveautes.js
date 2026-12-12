@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 290, titre: 'Date de début modifiable', texte: 'Tableau de bord › Effectifs : la date de début d’une maladie, d’un arrêt, d’une suspension ou d’un abandon se corrige directement dans le champ « depuis le » à côté du statut.', pour: ['ctd', 'admin'] },
     { v: 289, titre: 'Suspension et abandon', texte: 'Tableau de bord › Effectifs : le Statut propose aussi « Suspension d’engagement » (violet) et « Abandon de la spécialité » (gris). Comme la maladie et l’arrêt, ces agents sortent des statistiques des livrets.', pour: ['ctd', 'admin'] },
     { v: 288, titre: 'Code couleur maladie / arrêt', texte: 'Tableau de bord › Effectifs : les agents en maladie sont surlignés en orange et ceux en arrêt de travail en rouge, avec une pastille à côté de leur nom.', pour: ['ctd', 'admin'] },
     { v: 287, titre: 'Maladie ou arrêt de travail', texte: 'Tableau de bord › Effectifs : la colonne « Statut » des listes par secteur permet de placer un agent en maladie ou en arrêt de travail. Il reste compté dans les effectifs mais n’apparaît plus dans les statistiques des livrets.', pour: ['ctd', 'admin'] },
