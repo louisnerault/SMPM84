@@ -3259,3 +3259,14 @@ body.gst-page.rh-connecte main { max-width: min(1560px, 96vw); }
 .dash-case strong { font-size: .98rem; }
 .dash-case em { font-style: normal; }
 .dash-case-p { font-weight: 600; }
+.dash-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .88rem; color: var(--muted); margin: 0 0 12px; }
+.dash-case-l { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: var(--good); }
+.dash-case-l.moyen { background: var(--warn); }
+.dash-case-l.faible { background: var(--bad); }
+.dash-secteur { margin-bottom: 8px; }
+.dash-inv-det { width: 100%; margin: 8px 0; font-size: .9rem; }
+.dash-inv-det td small { display: block; opacity: .75; }
+.dash-inv-det tr.ko td { background: rgba(207, 34, 46, .07); }
+.dash-inv-det tr.plus td { background: rgba(212, 167, 44, .1); }
+.dash-cont-corps { grid-template-columns: 3fr 2fr; }
+@media (max-width: 700px) { .dash-cont-corps { grid-template-columns: 1fr; } }

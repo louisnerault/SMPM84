@@ -45,7 +45,7 @@
   }
 
   // Configuration du tableau de bord (lue par dashboard.js, chargé après ce fichier)
-  window.SMPM_DASH_CFG = { themes: ['accueil', 'ctrl', 'mat', 'cordes', 'inv'], action: 'gst_dash', prefKey: 'smpm_gst_dash_pref' };
+  window.SMPM_DASH_CFG = { themes: ['ctrl', 'accueil', 'mat', 'cordes', 'inv'], action: 'gst_dash', prefKey: 'smpm_gst_dash_pref2' };
   // Interface attendue par dashboard.js (à la place de celle de app.js)
   window.SMPM_APP = {
     api: async (action, payload) => {

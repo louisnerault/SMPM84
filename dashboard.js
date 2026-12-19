@@ -48,9 +48,9 @@
       desc: 'Ce qui manque et ce qui a servi',
       intro: 'Chaque inventaire compare le matériel présent dans un contenant (sac, caisse, lot) à ce qui est prévu. Cet écran montre ce qui manque aujourd’hui, le matériel utilisé en intervention (OPS) ou en formation (FMPA), et les écarts de la période choisie.',
       ico: ico('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>') },
-    { id: 'ctrl', nom: 'Contrôles', sets: ['inv', 'gst'], gst: true,
-      desc: 'Qui a vérifié quoi, et quand',
-      intro: 'Chaque contenant (sac, caisse, lot repéré par son QR code) est vérifié par un agent, dont le nom est enregistré avec l’inventaire. Cet écran montre le dernier contrôle de chaque contenant et le suivi agent par agent : il atteste que le matériel est suivi, ce n’est pas un outil de surveillance des personnes.',
+    { id: 'ctrl', nom: 'Inventaires', sets: ['inv', 'gst'], gst: true,
+      desc: 'Tous les contenants, par secteur et véhicule',
+      intro: 'Tous les contenants (sacs, caisses, lots repérés par leur QR code), classés par secteur puis par véhicule, avec leur dernier inventaire et l’agent qui l’a fait. Touchez un contenant pour voir le détail de son dernier inventaire et l’historique des 2 précédents. Plus bas : le suivi agent par agent — il atteste que le matériel est suivi, ce n’est pas un outil de surveillance des personnes.',
       ico: ico('<path d="M9 11l2 2 4-4"/><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 17h8"/>') },
     { id: 'cordes', nom: 'Cordes', sets: ['inv', 'gst'], gst: true,
       desc: 'L’état de chaque corde',
@@ -62,7 +62,8 @@
   // Effectifs : CT et administrateurs seulement
   if (CFG) {
     const inv = THEMES.find(t => t.id === 'inv');
-    inv.desc = 'Les contrôles du matériel réalisés';
+    inv.nom = 'Statistiques';
+    inv.desc = 'Les chiffres des inventaires';
     inv.intro = 'Les contenants des véhicules sont vérifiés régulièrement (inventaire simple, avant et après une formation, après une intervention). Un inventaire est « conforme » quand tout le matériel prévu est présent. Un écart déclenche une alerte, suivie par l’encadrement jusqu’à sa clôture.';
   }
   const themesVisibles = () => (CFG ? CFG.themes.map(id => THEMES.find(t => t.id === id)).filter(Boolean)
@@ -932,7 +933,7 @@
     return html.join('');
   }
 
-  // Fiche d'un contenant (clic sur un contenant) : inventaire type à gauche, 20 derniers contrôles à droite.
+  // Fiche d'un contenant (clic sur un contenant) : dernier inventaire réalisé en détail à gauche, 2 inventaires précédents à droite.
   // Action gst_contenant (Gst.gs) : espace GST, chefs de section, CTD et administrateurs.
   async function ouvrirContenant(id) {
     let d = $('#dash-cont-dlg');
@@ -945,30 +946,38 @@
       $('#tab-cs-tableau').append(d);
     }
     const x = '<button type="button" class="dash-agent-x" data-fermer aria-label="Fermer">×</button>';
-    d.innerHTML = `<div class="dash-agent-tete"><div><h2>Chargement de la fiche…</h2></div>${x}</div><p class="muted">Lecture de l’inventaire type et des derniers contrôles.</p>`;
+    d.innerHTML = `<div class="dash-agent-tete"><div><h2>Chargement de la fiche…</h2></div>${x}</div><p class="muted">Lecture du dernier inventaire et de l’historique.</p>`;
     if (!d.open) d.showModal();
     let r;
     try { r = await app().api('gst_contenant', { token: app().token(), id }); } catch (err) {
       d.innerHTML = `<div class="dash-agent-tete"><div><h2>Fiche indisponible</h2></div>${x}</div><p class="dash-err">${esc(err.message === 'Action inconnue' || /inconnue/i.test(err.message) ? 'Le serveur doit être mis à jour (Gst.gs).' : err.message)}</p>`;
       return;
     }
-    const c = r.contenant, H = r.historique || [], A = r.articles || [];
+    const c = r.contenant, H = (r.historique || []).slice(0, 3), A = r.articles || [];
     const res = h => (h.e ? `<span class="pastille faible">${n0(h.e)} écart${h.e > 1 ? 's' : ''}</span>` : '<span class="pastille bon">conforme</span>');
-    const carnet = A.length ? `<ol class="dash-carnet">${A.map(a => `<li><span>${esc(a.a)}${a.d ? `<small>${esc(a.d)}</small>` : ''}</span><strong>× ${n0(a.t)}</strong></li>`).join('')}</ol>
-      <p class="muted small">${n0(A.length)} article${A.length > 1 ? 's' : ''} · ${n0(sum(A, a => a.t))} pièce${sum(A, a => a.t) > 1 ? 's' : ''} prévue${sum(A, a => a.t) > 1 ? 's' : ''}</p>` : '<p class="dash-vide">Aucun article enregistré.</p>';
-    const agents = [...new Set(H.map(h => h.p).filter(Boolean))];
-    const hist = H.length ? `<ul class="dash-hist">${H.map(h => `<li>
-        <p class="dash-hist-t"><strong>${fmtDate(jour(h.d))}</strong> ${res(h)} <span class="muted small">${esc(CONTEXTES[h.x] || h.x)}${h.o ? ' · importé de l’ancien formulaire' : ''}</span></p>
-        <p>Contrôlé par <strong>${esc(h.p || '—')}</strong>${h.cu ? ` · chef d’unité : ${esc(h.cu)}` : ''}</p>
-        ${h.l && h.l.length ? `<ul class="dash-hist-l">${h.l.map(l => `<li>${esc(l.a)} : ${l.r < l.t ? `<span class="pastille faible">manque ${n0(l.t - l.r)}</span>` : l.r > l.t ? `<span class="pastille moyen">${n0(l.r - l.t)} en trop</span>` : ''} ${l.u ? `utilisé en ${esc(l.u === 'OPS' ? 'intervention (OPS)' : l.u === 'FMPA' ? 'formation (FMPA)' : l.u)}` : ''}${l.rq ? ` <em>« ${esc(l.rq)} »</em>` : ''}</li>`).join('')}</ul>` : ''}
-        ${h.rq ? `<p class="small"><em>Remarque : « ${esc(h.rq)} »</em></p>` : ''}</li>`).join('')}</ul>` : '<p class="dash-vide">Ce contenant n’a encore jamais été contrôlé.</p>';
+    const usage = u => (u === 'OPS' ? 'utilisé en intervention (OPS)' : u === 'FMPA' ? 'utilisé en formation (FMPA)' : u ? 'utilisé (' + u + ')' : '');
+    const qui = h => `<p>Réalisé par <strong>${esc(h.p || '—')}</strong>${h.cu ? ` · chef d’unité : ${esc(h.cu)}` : ''} · ${esc(CONTEXTES[h.x] || h.x)}${h.o ? ' · importé de l’ancien formulaire' : ''}</p>`;
+    const [dern, ...prec] = H;
+    let gauche;
+    if (dern) {
+      const L = dern.l || [];
+      gauche = `<h3>Dernier inventaire réalisé</h3>
+        <p class="dash-hist-t"><strong>${fmtDate(jour(dern.d))}</strong> ${res(dern)}</p>${qui(dern)}
+        ${L.length ? `<table class="dash-tbl dash-inv-det"><thead><tr><th>Article</th><th class="num">Présent / prévu</th><th>État</th></tr></thead><tbody>${L.map(l => `<tr class="${l.r < l.t ? 'ko' : l.r > l.t ? 'plus' : ''}">
+          <td>${esc(l.a)}${l.rq ? `<small>« ${esc(l.rq)} »</small>` : ''}</td><td class="num">${n0(l.r)} / ${n0(l.t)}</td>
+          <td>${l.r < l.t ? `<span class="pastille faible">manque ${n0(l.t - l.r)}</span>` : l.r > l.t ? `<span class="pastille moyen">${n0(l.r - l.t)} en trop</span>` : '<span class="pastille bon">OK</span>'}${l.u ? ` <small>${esc(usage(l.u))}</small>` : ''}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="dash-vide">Détail des articles non enregistré pour cet inventaire.</p>'}
+        ${dern.rq ? `<p class="small"><em>Remarque générale : « ${esc(dern.rq)} »</em></p>` : ''}`;
+    } else {
+      gauche = `<h3>Jamais inventorié</h3><p class="muted small">Contenu prévu du contenant (inventaire type) :</p>${A.length ? `<ol class="dash-carnet">${A.map(a => `<li><span>${esc(a.a)}${a.d ? `<small>${esc(a.d)}</small>` : ''}</span><strong>× ${n0(a.t)}</strong></li>`).join('')}</ol>` : '<p class="dash-vide">Aucun article enregistré.</p>'}`;
+    }
+    const droite = `<h3>Historique : 2 inventaires précédents</h3>${prec.length ? `<ul class="dash-hist">${prec.map(h => `<li>
+        <p class="dash-hist-t"><strong>${fmtDate(jour(h.d))}</strong> ${res(h)}</p>${qui(h)}
+        ${h.l && h.l.length ? `<ul class="dash-hist-l">${h.l.map(l => `<li>${esc(l.a)} : ${l.r < l.t ? `<span class="pastille faible">manque ${n0(l.t - l.r)}</span>` : l.r > l.t ? `<span class="pastille moyen">${n0(l.r - l.t)} en trop</span>` : ''} ${esc(usage(l.u))}${l.rq ? ` <em>« ${esc(l.rq)} »</em>` : ''}</li>`).join('')}</ul>` : '<p class="muted small">Tout le matériel prévu était présent.</p>'}
+        ${h.rq ? `<p class="small"><em>Remarque : « ${esc(h.rq)} »</em></p>` : ''}</li>`).join('')}</ul>` : `<p class="dash-vide">${dern ? 'Aucun inventaire précédent.' : '—'}</p>`}`;
     d.innerHTML = `<div class="dash-agent-tete"><div><h2>${esc(c.vehicule)} › ${esc(c.nom)}</h2>
-        <p class="muted small">${H.length ? `Dernier contrôle le ${fmtDate(jour(H[0].d))} par ${esc(H[0].p || '—')}` : 'Jamais contrôlé'}${agents.length ? ` · ${n0(agents.length)} agent${agents.length > 1 ? 's' : ''} différent${agents.length > 1 ? 's' : ''} sur les ${n0(H.length)} derniers contrôles` : ''}</p></div>${x}</div>
-      <div class="dash-cont-corps">
-        <section class="dash-cont-g"><h3>Inventaire type</h3><p class="muted small">Ce qui doit se trouver dans le contenant.</p>${carnet}</section>
-        <section class="dash-cont-d"><h3>Derniers contrôles${H.length ? ` (${n0(H.length)})` : ''}</h3>
-          ${agents.length ? `<p class="dash-cont-agents">${agents.map(a => `<span class="chip">${esc(a)}</span>`).join(' ')}</p>` : ''}${hist}</section>
-      </div>`;
+        <p class="muted small">${c.secteur ? esc(NOM_SECTEUR[c.secteur] || c.secteur) + ' · ' : ''}${dern ? `dernier inventaire le ${fmtDate(jour(dern.d))} par ${esc(dern.p || '—')}` : 'jamais inventorié'}</p></div>${x}</div>
+      <div class="dash-cont-corps"><section class="dash-cont-g">${gauche}</section><section class="dash-cont-d">${droite}</section></div>`;
   }
 
   // Espace GST › Contrôles : qui a vérifié quoi, et quand (suivi agent par agent, pas un pistage)
@@ -985,32 +994,36 @@
     const ageJ = id => (dernier[id] ? Math.round((new Date(auj()) - new Date(jour(dernier[id].d))) / 864e5) : null);
     const nbP = {}; L.forEach(x => { nbP[x.c] = (nbP[x.c] || 0) + 1; });
     const agents = new Set(L.map(x => x.p).filter(Boolean)), agentsP = new Set(Lp.map(x => x.p).filter(Boolean));
-    const html = [kpis([
-      kpi('Contrôles réalisés', n0(L.length), `inventaires de contenants, ${r.lib}`, delta(L.length, Lp.length)),
-      kpi('Agents qui ont contrôlé', n0(agents.size), r.lib, delta(agents.size, agentsP.size)),
-      kpi('Contenants contrôlés', `${n0(new Set(L.map(x => x.c)).size)} / ${n0(conts.length)}`, `au moins une fois, ${r.lib}`),
-      kpi('Jamais contrôlés', n0(conts.filter(c => !dernier[c.id]).length), 'contenants sans aucun inventaire', '', conts.some(c => !dernier[c.id]) ? 'k-alerte' : ''),
-    ])];
     // Une case par contenant, regroupées par véhicule
-    html.push('<h2 class="dash-group">Dernier contrôle de chaque contenant</h2><p class="muted small">Touchez une case pour ouvrir l’inventaire type du contenant et ses 20 derniers contrôles.</p>');
-    const parV = {};
-    conts.forEach(c => { (parV[X.veh(c.id)] = parV[X.veh(c.id)] || []).push(c); });
-    html.push(Object.keys(parV).sort((a, b) => a.localeCompare(b, 'fr')).map(v => `<section class="dash-cases-v"><h3>${esc(v)}</h3><div class="dash-cases">${
-      parV[v].sort((a, b) => a.n.localeCompare(b.n, 'fr', { numeric: true })).map(c => {
+    const html = ['<p class="dash-legende"><span class="dash-case-l bon"></span> inventorié il y a 30 jours ou moins <span class="dash-case-l moyen"></span> 31 à 90 jours <span class="dash-case-l faible"></span> plus de 90 jours ou jamais — touchez un contenant pour voir le détail de son dernier inventaire et les 2 précédents.</p>'];
+    const ORDRE_S = ['NORD', 'CENTRE', 'SUD'];
+    const rangS = s => (ORDRE_S.indexOf(s) >= 0 ? ORDRE_S.indexOf(s) : 9);
+    const parS = {};
+    conts.forEach(c => { const v = X.vm[c.v] || {}; const sct = v.s || ''; ((parS[sct] = parS[sct] || {})[X.veh(c.id)] = parS[sct][X.veh(c.id)] || []).push(c); });
+    html.push(Object.keys(parS).sort((a, b) => rangS(a) - rangS(b) || a.localeCompare(b, 'fr')).map(sct => `<section class="dash-secteur"><h2 class="dash-group">${esc(sct ? 'Secteur ' + (NOM_SECTEUR[sct] || sct) : 'Sans secteur')}</h2>${
+      Object.keys(parS[sct]).sort((a, b) => a.localeCompare(b, 'fr')).map(v => `<section class="dash-cases-v"><h3>${esc(v)} <span class="muted small">· ${n0(parS[sct][v].length)} contenant${parS[sct][v].length > 1 ? 's' : ''}</span></h3><div class="dash-cases">${
+      parS[sct][v].sort((a, b) => a.n.localeCompare(b.n, 'fr', { numeric: true })).map(c => {
         const z = dernier[c.id], g = ageJ(c.id);
         const etat = g == null ? 'faible' : g <= 30 ? 'bon' : g <= 90 ? 'moyen' : 'faible';
         return `<button type="button" class="dash-case ${etat}" data-cont="${esc(c.id)}">
           <strong>${esc(c.n)}</strong>
-          ${z ? `<span>${fmtDate(jour(z.d))} <em class="pastille ${etat}">${g} j</em></span><span class="dash-case-p">par ${esc(z.p || '—')}</span>
-          <span class="muted">${z.e ? `${n0(z.e)} écart${z.e > 1 ? 's' : ''}` : 'conforme'} · ${n0(nbP[c.id] || 0)} contrôle${(nbP[c.id] || 0) > 1 ? 's' : ''} sur la période</span>`
+          ${z ? `<span>Dernier inventaire : ${fmtDate(jour(z.d))} <em class="pastille ${etat}">${g} j</em></span><span class="dash-case-p">par ${esc(z.p || '—')}</span>
+          <span>${z.e ? `<em class="pastille faible">${n0(z.e)} écart${z.e > 1 ? 's' : ''}</em>` : '<em class="pastille bon">conforme</em>'}</span>`
             : '<span class="pastille faible">jamais contrôlé</span>'}</button>`;
-      }).join('')}</div></section>`).join(''));
+      }).join('')}</div></section>`).join('')}</section>`).join(''));
+    html.push('<h2 class="dash-group">Suivi des inventaires sur la période</h2>');
+    html.push(kpis([
+      kpi('Contrôles réalisés', n0(L.length), `inventaires de contenants, ${r.lib}`, delta(L.length, Lp.length)),
+      kpi('Agents qui ont contrôlé', n0(agents.size), r.lib, delta(agents.size, agentsP.size)),
+      kpi('Contenants contrôlés', `${n0(new Set(L.map(x => x.c)).size)} / ${n0(conts.length)}`, `au moins une fois, ${r.lib}`),
+      kpi('Jamais contrôlés', n0(conts.filter(c => !dernier[c.id]).length), 'contenants sans aucun inventaire', '', conts.some(c => !dernier[c.id]) ? 'k-alerte' : ''),
+    ]));
     // Suivi par agent
     const parA = {};
     L.forEach(x => { if (!x.p) return; const a = parA[x.p] = parA[x.p] || { p: x.p, n: 0, c: new Set(), e: 0, d: '' }; a.n++; a.c.add(x.c); if (x.e) a.e++; if (x.d > a.d) a.d = x.d; });
     const LA = Object.values(parA).sort((a, b) => b.n - a.n || a.p.localeCompare(b.p, 'fr'));
     html.push(grille([
-      carteHtml('Contrôles par agent', barres(LA.map(a => ({ l: a.p, v: a.n })), { top: 15, vide: 'Aucun contrôle sur la période.' }), { large: true, sous: 'Nombre d’inventaires réalisés par chaque agent sur la période' }),
+      carteHtml('Inventaires par agent', barres(LA.map(a => ({ l: a.p, v: a.n })), { top: 15, vide: 'Aucun contrôle sur la période.' }), { large: true, sous: 'Nombre d’inventaires réalisés par chaque agent sur la période' }),
       carteHtml('Occasion des contrôles', barres(versItems(compter(L, x => x.x), k => CONTEXTES[k] || k), { top: 6 })),
     ]));
     html.push(tableau('Suivi par agent', [
@@ -1062,7 +1075,7 @@
           : `Les ${n0(C.length)} cordes en service sont en bon état apparent et ont moins de 10 ans.`, 'cordes', 'Voir les cordes'),
       constat(vieux.length || ouvertes.length ? 'moyen' : 'ok', 'Inventaires en retard', n0(vieux.length),
         `${vieux.length ? `${pl(vieux.length, 'contenant n’a pas été vérifié', 'contenants n’ont pas été vérifiés')} depuis plus de 30 jours (sur ${n0(conts.length)})` : `Les ${n0(conts.length)} contenants ont été vérifiés ces 30 derniers jours`}.`
-          + (ouvertes.length ? ` ${pl(ouvertes.length, 'alerte d’inventaire est', 'alertes d’inventaire sont')} en cours de traitement.` : ''), 'ctrl', 'Voir les contrôles'),
+          + (ouvertes.length ? ` ${pl(ouvertes.length, 'alerte d’inventaire est', 'alertes d’inventaire sont')} en cours de traitement.` : ''), 'ctrl', 'Voir les inventaires'),
       '</div>'];
 
     // Matériel manquant, véhicule par véhicule
@@ -1240,8 +1253,8 @@
     const box = $('#dash-paysage');
     if (!box) return;
     const ouvert = !$('#tab-cs-tableau').hidden;
-    // Espace GST : « L'essentiel » se lit très bien en portrait, le mode paysage n'est proposé que pour les écrans détaillés
-    box.hidden = !(ouvert && mqPortrait.matches && !portraitIgnore && !(CFG && st.theme === 'accueil'));
+    // Espace GST : « Inventaires » et « L'essentiel » se lisent très bien en portrait, le mode paysage n'est proposé que pour les écrans détaillés
+    box.hidden = !(ouvert && mqPortrait.matches && !portraitIgnore && !(CFG && ['accueil', 'ctrl'].includes(st.theme)));
     const btn = $('#dash-rotation');
     if (btn) btn.hidden = !(document.documentElement.requestFullscreen && screen.orientation && screen.orientation.lock);
   }

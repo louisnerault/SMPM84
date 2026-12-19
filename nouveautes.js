@@ -22,6 +22,8 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 295, titre: 'Fiche d’un contenant : dernier inventaire en détail', texte: 'En touchant un contenant, vous voyez maintenant le détail complet de son dernier inventaire (chaque article, présent / prévu) et l’historique des 2 inventaires précédents.', pour: ['chef_section', 'ctd', 'admin'] },
+    { v: 295, titre: 'Espace GST : inventaires par secteur et véhicule', texte: 'L’espace GST s’ouvre désormais sur la liste de tous les contenants, classés par secteur puis par véhicule.', pour: ['ctd', 'admin'] },
     { v: 294, titre: 'Fiche d’un contenant', texte: 'Tableau de bord › Inventaires : touchez un contenant dans « Dernier inventaire par contenant » pour voir son inventaire type et ses 20 derniers contrôles, avec l’agent qui les a faits.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 294, titre: 'Espace GST : écran Contrôles', texte: 'Nouvel écran « Contrôles » dans l’espace GST : dernier contrôle de chaque contenant, agent par agent, et fiche détaillée de chaque contenant.', pour: ['ctd', 'admin'] },
     { v: 293, titre: 'Espace GST plus clair', texte: 'L’espace GST s’ouvre sur « L’essentiel » : matériel manquant, cordes à examiner et inventaires en retard en phrases simples, avec une aide « Comment lire cet espace ? » et des libellés explicites (présent / prévu, intervention, formation). À voir avec Administration › GST › Vue GST.', pour: ['ctd', 'admin'] },
