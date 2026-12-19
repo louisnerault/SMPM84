@@ -22,6 +22,8 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 294, titre: 'Fiche d’un contenant', texte: 'Tableau de bord › Inventaires : touchez un contenant dans « Dernier inventaire par contenant » pour voir son inventaire type et ses 20 derniers contrôles, avec l’agent qui les a faits.', pour: ['chef_section', 'ctd', 'admin'] },
+    { v: 294, titre: 'Espace GST : écran Contrôles', texte: 'Nouvel écran « Contrôles » dans l’espace GST : dernier contrôle de chaque contenant, agent par agent, et fiche détaillée de chaque contenant.', pour: ['ctd', 'admin'] },
     { v: 293, titre: 'Espace GST plus clair', texte: 'L’espace GST s’ouvre sur « L’essentiel » : matériel manquant, cordes à examiner et inventaires en retard en phrases simples, avec une aide « Comment lire cet espace ? » et des libellés explicites (présent / prévu, intervention, formation). À voir avec Administration › GST › Vue GST.', pour: ['ctd', 'admin'] },
     { v: 292, titre: 'Accès GST', texte: 'Administration › GST : créez des accès pour les personnels du Groupement des Services Techniques. Ils consultent, sur un espace séparé, les inventaires, l’utilisation du matériel et des cordes et le parc des cordes. « Vue GST » montre ce qu’ils voient.', pour: ['ctd', 'admin'] },
     { v: 291, titre: 'Ancienne version en noir et blanc', texte: 'Si l’application n’est pas à jour, elle s’affiche en noir et blanc. Touchez le numéro de version en haut (« mettre à jour ») ou revenez simplement dans l’application pour charger la dernière version.', pour: ['tous'] },
