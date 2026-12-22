@@ -2275,6 +2275,17 @@ body.doc-ouvert { overflow: hidden; }
 :where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.abandon { color: #9ca3af; }
 :where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.maladie { color: #f59e0b; }
 :where(:root[data-theme="dark"]) .dash-tbl select.dash-indispo.arret { color: #ff6b7d; }
+.dash-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 0 10px; }
+.dash-outils input, .dash-outils select { width: auto; margin: 0; padding: 7px 10px; font-size: .85rem; }
+.dash-outils input { flex: 1 1 180px; max-width: 280px; }
+.dash-tri { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; }
+.dash-tri:hover, th[aria-sort] .dash-tri { color: var(--ink); }
+.dash-tri i { font-style: normal; font-size: .7rem; opacity: .45; }
+.dash-tri i::before { content: '↕'; }
+th[aria-sort] .dash-tri i { opacity: 1; }
+th[aria-sort="ascending"] .dash-tri i::before { content: '▲'; }
+th[aria-sort="descending"] .dash-tri i::before { content: '▼'; }
+.dash-tbl tr[hidden] { display: none; }
 .dash-tbl .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pastille { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .78rem; font-weight: 700; }
 .pastille.bon { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--ok); }

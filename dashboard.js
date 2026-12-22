@@ -204,12 +204,86 @@
   }
 
   // Tableau dans une section dépliable : cols [{ t, f, cls }]
+  // Tableau repliable. o.outils : { filtres: [{ t, tous, f(ligne) -> clé, opts: [[clé, libellé]] }], tri: [n° colonne, 1 | -1] }
+  // ajoute la recherche, les filtres et le tri par les en-têtes (valeur de tri d'une colonne : c.v(ligne), null en dernier).
   function tableau(titre, cols, rows, o = {}) {
     if (!rows.length) return o.cacheVide ? '' : `<details class="dash-det"><summary>${esc(titre)} (0)</summary>${vide()}</details>`;
     const max = o.max || Infinity;
-    return `<details class="dash-det"${o.ouvert ? ' open' : ''}><summary>${esc(titre)} (${rows.length})</summary><div class="dash-tbl-wrap"><table class="dash-tbl"><thead><tr>${cols.map(c => `<th class="${c.cls || ''}">${esc(c.t)}</th>`).join('')}</tr></thead>
-      <tbody>${rows.slice(0, max).map(r => `<tr${o.cls ? ` class="${o.cls(r) || ''}"` : ''}>${cols.map(c => `<td class="${c.cls || ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      ${rows.length > max ? `<p class="muted small">${rows.length - max} ligne(s) non affichée(s).</p>` : ''}</details>`;
+    const T = o.outils;
+    const th = (c, i) => (T && c.v ? `<th class="${c.cls || ''}"><button type="button" class="dash-tri" data-col="${i}" title="Trier par ${esc(c.t)}">${esc(c.t)}<i aria-hidden="true"></i></button></th>` : `<th class="${c.cls || ''}">${esc(c.t)}</th>`);
+    const td = (c, r) => { const v = T && c.v ? c.v(r) : null; return `<td class="${c.cls || ''}"${v == null ? '' : ` data-v="${esc(v)}"`}>${c.f(r)}</td>`; };
+    const trF = r => (T ? T.filtres.map((x, i) => ` data-f${i}="${esc(x.f(r))}"`).join('') : '');
+    const barre = T ? `<div class="dash-outils"><input type="search" data-q placeholder="Rechercher un nom…" aria-label="Rechercher un nom" autocomplete="off">
+      ${T.filtres.map((x, i) => { const pris = new Set(rows.map(r => String(x.f(r)))); return `<select data-filtre="${i}" aria-label="${esc(x.t)}"><option value="">${esc(x.tous)}</option>${x.opts.filter(p => pris.has(p[0])).map(p => `<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}</select>`; }).join('')}
+      <button type="button" class="link" data-raz hidden>Effacer les filtres</button></div>` : '';
+    return `<details class="dash-det"${T ? ` data-outils="${esc(titre)}" data-tri="${T.tri.join(',')}"` : ''}${o.ouvert ? ' open' : ''}><summary>${esc(titre)} (<span class="dash-nb">${rows.length}</span>)</summary>${barre}<div class="dash-tbl-wrap"><table class="dash-tbl"><thead><tr>${cols.map(th).join('')}</tr></thead>
+      <tbody>${rows.slice(0, max).map(r => `<tr${o.cls ? ` class="${o.cls(r) || ''}"` : ''}${trF(r)}>${cols.map(c => td(c, r)).join('')}</tr>`).join('')}</tbody></table></div>
+      ${T ? '<p class="dash-aucun muted small" hidden>Aucune ligne ne correspond aux filtres.</p>' : ''}${rows.length > max ? `<p class="muted small">${rows.length - max} ligne(s) non affichée(s).</p>` : ''}</details>`;
+  }
+
+  // Tri et filtres choisis, par tableau : conservés quand l'année ou le secteur change
+  const outils = {};
+  const sansAccent = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const etatOutils = det => outils[det.dataset.outils] || (outils[det.dataset.outils] = { tri: det.dataset.tri.split(',').map(Number), q: '', f: {}, ouvert: false });
+  function appliquerOutils(det) {
+    const E = etatOutils(det), [col, sens] = E.tri;
+    const tb = det.querySelector('tbody'), L = Array.from(tb.rows);
+    const val = tr => { const c = tr.cells[col]; return c && c.dataset.v !== undefined ? c.dataset.v : null; };
+    const num = det.querySelectorAll('thead th')[col]?.classList.contains('num');
+    L.sort((x, y) => {
+      const a = val(x), b = val(y);
+      if (a === null || b === null) return (a === null) - (b === null);
+      return sens * (num ? a - b : a.localeCompare(b, 'fr'));
+    });
+    const q = sansAccent(E.q.trim());
+    const actifs = Object.keys(E.f).filter(k => E.f[k]);
+    let n = 0;
+    L.forEach(tr => {
+      const ok = (!q || sansAccent(tr.cells[0].textContent).includes(q)) && actifs.every(k => tr.dataset['f' + k] === E.f[k]);
+      tr.hidden = !ok;
+      if (ok) n++;
+    });
+    tb.append(...L);
+    det.querySelectorAll('thead th').forEach((h, i) => { if (i === col) h.setAttribute('aria-sort', sens > 0 ? 'ascending' : 'descending'); else h.removeAttribute('aria-sort'); });
+    const filtre = !!q || actifs.length > 0;
+    det.querySelector('.dash-nb').textContent = filtre ? `${n} sur ${L.length}` : L.length;
+    det.querySelector('[data-raz]').hidden = !filtre;
+    det.querySelector('.dash-aucun').hidden = n > 0;
+  }
+  // Après chaque affichage : remet la recherche, les filtres, le tri et l'ouverture dans l'état choisi
+  function restaurerOutils() {
+    document.querySelectorAll('#dash-body [data-outils]').forEach(det => {
+      const E = etatOutils(det);
+      if (E.ouvert) det.open = true;
+      det.addEventListener('toggle', () => { E.ouvert = det.open; });
+      if (det.querySelectorAll('thead th').length <= E.tri[0]) E.tri = det.dataset.tri.split(',').map(Number);
+      det.querySelector('[data-q]').value = E.q;
+      det.querySelectorAll('[data-filtre]').forEach(s => { s.value = E.f[s.dataset.filtre] || ''; if (s.selectedIndex < 0) s.value = ''; E.f[s.dataset.filtre] = s.value; });
+      appliquerOutils(det);
+    });
+  }
+  function clicOutils(e) {
+    const det = e.target.closest('[data-outils]');
+    if (!det) return false;
+    const E = etatOutils(det), h = e.target.closest('.dash-tri');
+    if (h) {
+      const c = Number(h.dataset.col);
+      // Premier appui : chiffres du plus grand au plus petit, textes de A à Z ; appui suivant : ordre inverse
+      E.tri = [c, E.tri[0] === c ? -E.tri[1] : h.closest('th').classList.contains('num') ? -1 : 1];
+    } else if (e.target.closest('[data-raz]')) {
+      E.q = ''; E.f = {};
+      det.querySelectorAll('[data-q], [data-filtre]').forEach(x => { x.value = ''; });
+    } else return false;
+    appliquerOutils(det);
+    return true;
+  }
+  function saisieOutils(e) {
+    const det = e.target.closest('[data-outils]');
+    if (!det) return;
+    if (e.target.matches('[data-q]')) etatOutils(det).q = e.target.value;
+    else if (e.target.matches('[data-filtre]')) etatOutils(det).f[e.target.dataset.filtre] = e.target.value;
+    else return;
+    appliquerOutils(det);
   }
 
   const compter = (list, f) => { const m = {}; list.forEach(x => { const v = f(x); (Array.isArray(v) ? v : [v]).forEach(k => { if (k !== '' && k != null) m[k] = (m[k] || 0) + 1; }); }); return m; };
@@ -517,14 +591,19 @@
         <div class="val-listes">${listeVal('Non validé', 'faible', x.ln, LV)}${listeVal('Non effectué', 'neutre', x.lx, LV)}${listeVal('Validé', 'bon', x.lv, LV)}</div></details>`).join(''), { large: true, sous: 'Parmi les spécialistes pour qui le critère est requis (selon leur niveau) · cliquer sur un critère pour voir qui a validé ou non' }) : '',
     ]));
     const cols = [
-      { t: 'Spécialiste', f: x => `<button type="button" class="dash-agent" data-agent="${LV.agents.indexOf(x.a)}" title="Détail des heures">${esc(`${x.a.n} ${x.a.p}`)}</button>` }, { t: 'Secteur', f: x => esc(NOM_SECTEUR[x.a.s] || x.a.s || '—') },
-      { t: 'Heures SMPM', f: x => fmtH(x.h), cls: 'num' }, { t: 'Quota', f: x => (x.q ? fmtH(x.q) : '—'), cls: 'num' },
-      { t: 'Avancement', f: x => `<span class="pastille ${x.p >= 100 ? 'bon' : x.p >= 50 ? 'moyen' : 'faible'}">${pct(x.p)}</span>`, cls: 'num' },
-      { t: 'Parcours corde', f: x => (x.a.r ? `${n0(x.b.sorties)} · ${n0(x.b.metres)} m` : '—'), cls: 'num' },
-      { t: 'Aisance', f: x => (x.ai == null ? '—' : jaugeAisance(x.ai)), cls: 'num' },
-    ].concat(avecG.length ? [{ t: 'GFOR', f: x => (x.g > 0 ? fmtH(x.g) : '—'), cls: 'num' }] : []);
-    html.push(tableau('Spécialistes sous 50 % du quota', cols, avecQ.filter(x => x.p < 50).sort((a, b) => a.p - b.p), { ouvert: false }));
-    html.push(tableau('Tous les livrets', cols, lignes.slice().sort((a, b) => (a.p ?? 999) - (b.p ?? 999))));
+      { t: 'Spécialiste', v: x => `${x.a.n} ${x.a.p}`, f: x => `<button type="button" class="dash-agent" data-agent="${LV.agents.indexOf(x.a)}" title="Détail des heures">${esc(`${x.a.n} ${x.a.p}`)}</button>` }, { t: 'Secteur', v: x => NOM_SECTEUR[x.a.s] || x.a.s || null, f: x => esc(NOM_SECTEUR[x.a.s] || x.a.s || '—') },
+      { t: 'Heures SMPM', v: x => x.h, f: x => fmtH(x.h), cls: 'num' }, { t: 'Quota', v: x => x.q || null, f: x => (x.q ? fmtH(x.q) : '—'), cls: 'num' },
+      { t: 'Avancement', v: x => x.p, f: x => `<span class="pastille ${x.p >= 100 ? 'bon' : x.p >= 50 ? 'moyen' : 'faible'}">${pct(x.p)}</span>`, cls: 'num' },
+      { t: 'Parcours corde', v: x => (x.a.r ? x.b.sorties * 1e6 + x.b.metres : null), f: x => (x.a.r ? `${n0(x.b.sorties)} · ${n0(x.b.metres)} m` : '—'), cls: 'num' },
+      { t: 'Aisance', v: x => x.ai, f: x => (x.ai == null ? '—' : jaugeAisance(x.ai)), cls: 'num' },
+    ].concat(avecG.length ? [{ t: 'GFOR', v: x => (x.g > 0 ? x.g : null), f: x => (x.g > 0 ? fmtH(x.g) : '—'), cls: 'num' }] : []);
+    const outilsLivrets = { tri: [4, 1], filtres: [
+      { t: 'Secteur', tous: 'Tous les secteurs', f: x => x.a.s || '', opts: SMPM_SECT.map(s => [s, NOM_SECTEUR[s]]) },
+      { t: 'Niveau', tous: 'Tous les niveaux', f: x => niveau(x.a) || 'AUTRE', opts: [['IMP2', 'IMP2'], ['IMP3', 'IMP3'], ['SSSM', 'SSSM'], ['AUTRE', 'Autres (IMP1)']] },
+      { t: 'Avancement', tous: 'Tout avancement', f: x => (x.p == null ? '' : x.p >= 100 ? '100' : x.p >= 50 ? '50' : '0'), opts: [['100', 'Quota atteint'], ['50', 'De 50 à 99 %'], ['0', 'Sous 50 %']] },
+    ] };
+    html.push(tableau('Spécialistes sous 50 % du quota', cols, avecQ.filter(x => x.p < 50).sort((a, b) => a.p - b.p), { ouvert: false, outils: outilsLivrets }));
+    html.push(tableau('Tous les livrets', cols, lignes.slice().sort((a, b) => (a.p ?? 999) - (b.p ?? 999)), { outils: outilsLivrets }));
     return html.join('');
   }
 
@@ -1320,7 +1399,9 @@
     $('#dash-au').addEventListener('change', e => { st.au = e.target.value; rendre(); });
     $('#dash-secteur').innerHTML = SECTEURS.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
     $('#dash-secteur').addEventListener('change', e => { st.secteur = e.target.value; rendre(); });
+    $('#dash-body').addEventListener('input', saisieOutils);
     $('#dash-body').addEventListener('click', e => {
+      if (clicOutils(e)) return;
       const x = e.target.closest('[data-csv]');
       if (x) { telechargerCsv(x.dataset.csv); return; }
       const k = e.target.closest('[data-cont]');
@@ -1409,6 +1490,7 @@
       html = `<p class="dash-err">Erreur d’affichage : ${esc(e.message)}</p>`;
     }
     body.innerHTML = `<p class="dash-titre">${t.ico}<strong>${esc(t.nom)}</strong><span>${esc(t.instant ? 'au ' + fmtDate(auj()) : r.lib)}${st.secteur && !['neige', 'speleo'].includes(t.id) ? ' · secteur ' + esc(NOM_SECTEUR[st.secteur]) : ''}</span></p>${CFG && t.intro ? `<p class="dash-intro">${esc(t.intro)}</p>` : ''}${html}`;
+    restaurerOutils();
     monterCarte();
     if (CFG) majPaysage();
     const plus = Math.min(...jeux(t).map(s => (cache[s] ? cache[s].t : Date.now())));
