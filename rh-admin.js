@@ -76,6 +76,7 @@
       el('div', { class: 'pers-actions rha-actions' },
         c.revoked ? null : el('button', { type: 'button', class: 'link', text: 'Renvoyer le mail', onclick: () => renvoyer(c) }),
         el('button', { type: 'button', class: 'link', text: c.revoked ? 'Rétablir' : 'Révoquer', onclick: () => revoke(c) }),
+        el('button', { type: 'button', class: 'link', text: 'Historique', onclick: () => window.SMPM_ACCES_HIST.open('rh_admin_historique', c) }),
         el('button', { type: 'button', class: 'link', text: 'Modifier', onclick: () => edit(c) })))));
   }
 

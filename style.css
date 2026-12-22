@@ -2544,7 +2544,12 @@ a.rh-logout { text-decoration: none; }
   .rh-detail > * { grid-column: 1 !important; grid-row: auto !important; }
 }
 .rha-attente { background: #fff4d6; color: #8a5a00; }
-.rha-actions { gap: 12px; }
+.rha-actions { gap: 0 16px; flex-wrap: wrap; }
+.acch-dialog { max-height: 86vh; overflow-y: auto; }
+.acch-mois { margin: 14px 0 4px; font-size: .95rem; display: flex; justify-content: space-between; gap: 8px; }
+.acch-mois span { font-weight: 400; color: var(--muted); font-size: .85rem; }
+.acch-liste { list-style: none; margin: 0; padding: 0; }
+.acch-liste li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .rha-lien { word-break: break-all; }
 .rha-centres { display: flex; flex-direction: column; max-height: 40vh; overflow-y: auto; margin-top: 6px; }
 .rha-centre { min-height: 40px; }
