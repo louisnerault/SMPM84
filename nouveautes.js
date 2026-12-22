@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 296, titre: 'Heures moyennes par niveau et spécialité', texte: 'Tableau de bord › Livrets : la moyenne d’heures par spécialiste est maintenant séparée en IMP2, IMP3, SSSM, ISS et Neige, chacune comparée à son propre quota.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 295, titre: 'Fiche d’un contenant : dernier inventaire en détail', texte: 'En touchant un contenant, vous voyez maintenant le détail complet de son dernier inventaire (chaque article, présent / prévu) et l’historique des 2 inventaires précédents.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 295, titre: 'Espace GST : inventaires par secteur et véhicule', texte: 'L’espace GST s’ouvre désormais sur la liste de tous les contenants, classés par secteur puis par véhicule.', pour: ['ctd', 'admin'] },
     { v: 294, titre: 'Fiche d’un contenant', texte: 'Tableau de bord › Inventaires : touchez un contenant dans « Dernier inventaire par contenant » pour voir son inventaire type et ses 20 derniers contrôles, avec l’agent qui les a faits.', pour: ['chef_section', 'ctd', 'admin'] },

@@ -473,14 +473,37 @@
       const l = avecQ.filter(x => x.a.s === s);
       return { l: NOM_SECTEUR[s], v: l.length ? l.filter(x => x.p >= 100).length / l.length * 100 : 0, tip: `${NOM_SECTEUR[s]} : ${l.filter(x => x.p >= 100).length} sur ${l.length} ont atteint le quota` };
     });
+    // Moyennes d'heures par catégorie, chacune face à son quota. Un spécialiste SSSM a un quota à part (SSSM seul,
+    // ou niveau + SSSM : Livret.gs, quotasPersonne_) : il est compté en SSSM et non en IMP2 / IMP3.
+    const qualif = {};
+    (((D.personnel || {}).agents) || []).forEach(p => { if (p.id) qualif[p.id] = p.q || {}; });
+    const niveau = a => {
+      const q = qualif[a.id] || { IMP2: a.requis[1], IMP3: a.requis[3] };
+      return q.SSSM ? 'SSSM' : q.IMP3 ? 'IMP3' : q.IMP2 ? 'IMP2' : '';
+    };
+    const kpiMoyenne = (titre, L, cle, secteurs) => {
+      if (!L.length) return '';
+      const hs = L.map(a => heuresLivret(a, r, secteurs)), h = sum(hs);
+      const qs = L.map(a => (Number(((a.quotas || {})[cle] || {}).quota) || 0) * f), q = sum(qs);
+      const varie = qs.some(x => Math.abs(x - qs[0]) > 0.01);
+      return kpi(titre, `${fmtH(h / L.length)}${q ? `<small> / ${fmtH(q / L.length)}${varie ? ' en moyenne' : ''}</small>` : ''}`,
+        `${q ? `${pct(h / q * 100)} du quota · ` : ''}médiane ${fmtH(median(hs))} · ${n0(L.length)} spécialiste${L.length > 1 ? 's' : ''}`,
+        delta(h, sum(L, a => heuresLivret(a, rp, secteurs))));
+    };
+    const qualifies = S => A.filter(a => a.quotas && a.quotas[S] && (!a.quotas[S].depuis || a.quotas[S].depuis <= r.annee));
+    const moyennes = [
+      ...['IMP2', 'IMP3', 'SSSM'].map(k => kpiMoyenne(`Heures SMPM par spécialiste ${k}`, A.filter(a => niveau(a) === k), 'SMPM', SMPM_SECT)),
+      kpiMoyenne('Heures ISS par spécialiste', qualifies('ISS'), 'ISS', ['ISS']),
+      kpiMoyenne('Heures Neige par spécialiste', qualifies('NEIGE'), 'NEIGE', ['NEIGE']),
+    ].filter(Boolean);
     const html = [etatLivrets(LV), nbIndispo ? `<p class="dash-sub">${n0(nbIndispo)} spécialiste${nbIndispo > 1 ? 's' : ''} indisponible${nbIndispo > 1 ? 's' : ''} (maladie, arrêt de travail, suspension d’engagement ou abandon de la spécialité) ${nbIndispo > 1 ? 'sont exclus' : 'est exclu'} de ces statistiques.</p>` : '', kpis([
       kpi('Livrets suivis', n0(A.length), st.secteur ? `secteur ${NOM_SECTEUR[st.secteur]}` : 'personnel actif'),
       kpi('Quota SMPM atteint', pct(avecQ.length ? atteint / avecQ.length * 100 : null), `${n0(atteint)} spécialiste${atteint > 1 ? 's' : ''} sur ${n0(avecQ.length)}${f < 1 ? ' · quota proratisé à la période' : ''}`),
-      kpi('Heures SMPM par spécialiste', A.length ? fmtH(sum(lignes, x => x.h) / A.length) : '—', `médiane ${fmtH(median(lignes.map(x => x.h)) || 0)}`, delta(sum(lignes, x => x.h), sum(lignes, x => x.hp))),
       kpi('Avancement médian du quota', pct(median(avecQ.map(x => x.p))), 'heures SMPM / quota personnel'),
       avecG.length ? kpi('Heures GFOR', fmtH(sum(avecG, x => x.g)), `${n0(avecG.length)} spécialiste${avecG.length > 1 ? 's' : ''} · hors quotas`) : '',
       crit.length ? kpi(`Validation annuelle ${y} complète`, pct(A.length ? complets / A.length * 100 : null), `${n0(complets)} sur ${n0(A.length)} : tous les critères requis validés`) : '',
     ])];
+    if (moyennes.length) html.push(titreGroupe(`Heures moyennes par spécialiste · ${r.lib}`), kpis(moyennes));
     if (A.some(a => a.r)) {
       const b = bilanRessenti(A, r);
       html.push(titreGroupe(`Corde et ressenti en FMPA · ${r.lib}`), kpis(kpisRessenti(b, A.length ? `${n1(b.sorties / A.length)} par spécialiste` : '')));
