@@ -583,10 +583,11 @@
     const ressenti = a.r ? `<div class="dash-agent-r">${bloc('Corde et ressenti depuis le début', null)}${bloc(`Corde et ressenti · ${r.lib}`, r)}
       ${detailCorde(a)}<p class="muted small">D’après les saisies validées dans le livret.</p></div>` : '<p class="muted small">Corde et ressenti : livret pas encore relu par le serveur.</p>';
     const G = gforDe(a, r).sort((x, z) => (x[0] < z[0] ? 1 : -1));
-    const gfor = G.length ? `<div class="dash-agent-gfor"><h3>Heures GFOR · ${esc(r.lib)} <span class="pastille neutre">${fmtH(sum(G, x => Number(x[1]) || 0))} · hors quotas</span></h3>
+    const gfor = G.length ? `<div class="dash-agent-gfor"><h3>Heures GFOR · ${esc(r.lib)} <span class="pastille gfor">${fmtH(sum(G, x => Number(x[1]) || 0))} · hors enveloppe SMPM / FMPA</span></h3>
+      <p class="small">Heures de formation hors volume horaire des recyclages : elles ne comptent ni dans les FMPA ni dans les quotas ci-dessus.</p>
       <div class="dash-tbl-wrap"><table class="dash-tbl"><thead><tr><th>Date</th><th>Détail</th><th class="num">Heures</th></tr></thead>
       <tbody>${G.map(x => `<tr><td>${esc(fmtDate(x[0]))}</td><td>${esc(x[2] || '—')}</td><td class="num">${fmtH(Number(x[1]) || 0)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
-    d.innerHTML = tete + validationsAgent(a, LV, String(r.annee)) + gfor + ressenti + corps;
+    d.innerHTML = tete + validationsAgent(a, LV, String(r.annee)) + ressenti + corps + gfor;   // GFOR en dernier : à ne pas confondre avec les FMPA
     chargerEvals(a, d, String(r.annee));
     if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
   }

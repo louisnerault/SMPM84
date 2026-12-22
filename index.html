@@ -984,21 +984,26 @@
     <!-- Heures réalisées dans le cadre du GFOR (gfor.js, backend/Gfor.gs) : saisie par les chefs de section -->
     <div id="tab-cs-gfor" hidden>
       <div id="gfor-head"><h1>Heures réalisées dans le cadre du GFOR</h1></div>
-      <p class="muted small">Heures de formation (formation initiale, etc.) saisies pour un agent. Compteur sans quota : il n'entre dans aucun autre quota.</p>
+      <p class="muted small">Heures de formation (formation initiale, etc.) saisies pour un ou plusieurs agents. Compteur sans quota : il n'entre dans aucun autre quota.</p>
       <label class="year-pick">Année <select id="gfor-annee"></select></label>
       <p id="gfor-state" class="muted small" role="status"></p>
       <form id="gfor-form" class="csh-form" novalidate>
         <h2 class="section-title">Saisir des heures</h2>
-        <label for="gfor-agent">Agent <span class="req">*</span></label>
-        <select id="gfor-agent" name="agent" required></select>
-        <label for="gfor-date">Date <span class="req">*</span></label>
-        <input type="date" id="gfor-date" name="date" required>
-        <label for="gfor-heures">Heures <span class="req">*</span></label>
+        <label for="gfor-date">Dates <span class="req">*</span></label>
+        <div class="gfor-add"><input type="date" id="gfor-date"><button type="button" class="secondary" id="gfor-date-add">＋ Ajouter la date</button></div>
+        <ul id="gfor-dates" class="gfor-chips" aria-label="Dates choisies"></ul>
+        <label for="gfor-filtre">Agents <span class="req">*</span></label>
+        <input type="search" id="gfor-filtre" placeholder="Rechercher un nom…" autocomplete="off">
+        <div id="gfor-agents" class="gfor-agents" role="group" aria-label="Agents à cocher"></div>
+        <div class="gfor-sel"><span id="gfor-nb" class="muted small" role="status"></span><button type="button" class="link" id="gfor-vider" hidden>Tout décocher</button></div>
+        <ul id="gfor-choisis" class="gfor-chips" aria-label="Agents choisis"></ul>
+        <label for="gfor-heures">Heures par agent et par date <span class="req">*</span></label>
         <input type="number" id="gfor-heures" name="heures" min="0.5" max="24" step="0.5" value="7" inputmode="decimal" required>
         <label for="gfor-detail">Formation <span class="req">*</span></label>
         <textarea id="gfor-detail" name="detail" rows="3" maxlength="1000" required placeholder="Intitulé et contenu de la formation"></textarea>
         <p class="error" role="alert"></p>
         <p class="ok" role="status"></p>
+        <div id="gfor-conflits" class="gfor-conflits" role="alert" hidden></div>
         <div class="csh-actions"><button type="submit" class="primary" id="gfor-send">Enregistrer</button></div>
       </form>
       <p id="gfor-total" class="muted small"></p>

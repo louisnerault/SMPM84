@@ -2211,7 +2211,27 @@ body.doc-ouvert { overflow: hidden; }
 .dash-val-d { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .dash-val-d .pastille { white-space: nowrap; }
 .dash-eval-info:empty { display: none; }
-.dash-agent-gfor h3 { margin: 12px 0 6px; font-size: .95rem; }
+.dash-agent-gfor { margin-top: 18px; padding: 4px 12px 12px; border: 1px solid #d97706; border-left-width: 5px; border-radius: 10px; background: color-mix(in srgb, #f59e0b 12%, var(--card)); }
+.dash-agent-gfor h3 { margin: 10px 0 6px; font-size: .95rem; }
+.dash-agent-gfor p { margin: 0 0 8px; }
+.pastille.gfor { background: #b45309; color: #fff; }
+.counter.gfor-counter { opacity: 1; border-color: #d97706; background: color-mix(in srgb, #f59e0b 12%, var(--card)); }
+/* GFOR : saisie groupée (gfor.js) */
+.gfor-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gfor-add input { flex: 1 1 150px; min-width: 0; }
+#tab-cs-gfor .secondary { flex: 0 0 auto; padding: 11px 14px; border: 1px solid var(--primary); border-radius: 8px; background: var(--card); color: var(--ink); font-weight: 600; }
+.gfor-agents { max-height: 240px; overflow-y: auto; margin-top: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.csh-form .gfor-agents label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 10px; font-weight: 400; cursor: pointer; }
+.gfor-agents input { width: 18px; height: 18px; margin: 0; flex: none; }
+.gfor-agents p { padding: 0 10px; }
+.gfor-sel { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.gfor-chips { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gfor-chips:empty { display: none; }
+.gfor-chips li { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 10px; border-radius: 99px; background: var(--primary-soft); font-size: .84rem; }
+.gfor-chips button { width: 30px; height: 30px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.gfor-conflits { margin-top: 10px; padding: 10px 12px; border-left: 4px solid #d97706; border-radius: 8px; background: color-mix(in srgb, #f59e0b 12%, var(--card)); font-size: .9rem; }
+.gfor-conflits p { margin: 0; }
+.gfor-conflits ul { margin: 6px 0; padding-left: 18px; max-height: 180px; overflow-y: auto; }
 .dash-agent-val h3 { margin: 12px 0 6px; font-size: .95rem; }
 /* carte de chaleur */
 .heat { display: grid; grid-template-columns: 34px repeat(6, minmax(0, 1fr)); gap: 3px; margin-top: 8px; font-size: .72rem; }

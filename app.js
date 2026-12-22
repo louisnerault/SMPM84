@@ -1388,10 +1388,10 @@
       .reduce((s, l) => s + (Number(l.heures) || 0), 0);
     if (!(done > 0)) return null;
     const card = document.createElement('article');
-    card.className = 'counter no-quota';
+    card.className = 'counter no-quota gfor-counter';
     card.innerHTML = '<div class="counter-head"><strong>Heures réalisées dans le cadre du GFOR</strong><span>Formation</span></div>' +
       '<p class="counter-value"><span class="big" data-to="' + done + '">0</span><span class="unit"> h</span></p>' +
-      '<p class="counter-note">Hors quota</p>';
+      '<p class="counter-note">Hors enveloppe SMPM / FMPA</p>';
     return card;
   }
 
