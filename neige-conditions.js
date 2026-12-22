@@ -1,6 +1,7 @@
 // Gardes postées NEIGE › Conditions & webcams (sous-rubrique neige-conditions, affichée par neige.js).
 // Aucune donnée du back-end : tout vient de sources publiques, appelées directement depuis l'appareil.
-//   - Webcams : dernière image (rafraîchie toutes les 5 min tant que la page est ouverte) et lien vers le direct.
+//   - Webcams : direct vidéo dans la page (lecteur du diffuseur, lancé au toucher) et liens. Pas d'image fixe :
+//     un site peut servir une vieille image quand sa caméra est coupée, sans que l'application puisse le savoir.
 //   - Conditions : modèle météo Open-Meteo (api.open-meteo.com, gratuit, sans clé) en deux points,
 //     station du Mont Serein (1 400 m) et sommet (1 909 m) : température, vent, iso 0 °C,
 //     enneigement estimé, neige fraîche des 72 dernières heures et prévue sur 48 h.
@@ -14,19 +15,18 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEY = 'smpm84-neige-cond';
   const DELAI = 120000;              // délai d'abandon du chargement (120 s)
-  const RAFRAICHIR = 5 * 60000;      // images des webcams et conditions : toutes les 5 min
+  const RAFRAICHIR = 5 * 60000;      // conditions : toutes les 5 min
 
   const POINTS = [
     { id: 'serein', nom: 'Mont Serein', alt: 1400, lat: 44.1886, lon: 5.2581 },
     { id: 'sommet', nom: 'Sommet du Ventoux', alt: 1909, lat: 44.1741, lon: 5.2788 },
   ];
   const WEBCAMS = [
-    { nom: 'Mont Serein — domaine skiable', lieu: 'Station du Mont Serein, versant nord', img: 'https://cdn.skylinewebcams.com/2699.jpg',
-      lien: 'https://www.skylinewebcams.com/webcam/france/provence-alpes-cote-dazur/beaumont-du-ventoux/montserein-ventoux.html', source: 'SkylineWebcams' },
-    { nom: 'Station Mont Serein — vue sud-est', lieu: 'Images des dernières 24 h en accéléré',
+    // direct : lecteur vidéo du diffuseur, chargé seulement au toucher (consommation de données, gestes de zoom)
+    { nom: 'Mont Serein — front de neige', lieu: 'Chalet d’accueil de la station, vue sud-est', direct: 'https://www.vision-environnement.com/live/player/V3/montserein.php',
+      lien: 'https://www.vision-environnement.com/live/player/V3/montserein.php', source: 'Vision-Environnement' },
+    { nom: 'Mont Serein — dernières 24 h', lieu: 'Images des dernières 24 h en accéléré',
       lien: 'https://www.windy.com/webcams/1565047585', source: 'Windy' },
-    { nom: 'Toutes les webcams de la station', lieu: 'Front de neige et haut des pistes',
-      lien: 'https://www.skiinfo.fr/alpes-du-sud/ventoux-mont-serein/webcams', source: 'Skiinfo' },
   ];
   const LIENS = [
     { nom: 'Bulletin neige de la station (relevés des pistes)', lien: 'https://www.skiinfo.fr/alpes-du-sud/ventoux-mont-serein/bulletin-neige' },
@@ -57,6 +57,7 @@
   let etat = { charge: false, pct: 0, erreur: '', donnees: null, quand: 0, horsLigne: false };
   let ctrl = null;
   let timer = null;
+  let veille = null;                 // surveille la sortie de la page pendant le direct
 
   function memo() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
 
@@ -165,16 +166,31 @@
   }
 
   // ---------- affichage ----------
+  const boutonDirect = w => `<button type="button" class="ngc-img ngc-lire" data-ngc-direct="${WEBCAMS.indexOf(w)}"><span class="ngc-lire-rond" aria-hidden="true">▶</span><span>Voir le direct</span></button>`;
   function vueWebcams() {
-    const t = Math.floor(Date.now() / RAFRAICHIR);
     return `<div class="ng-card ngc-bloc">
-      <h2 class="section-title">Webcams en direct</h2>
-      <div class="ngc-cams">${WEBCAMS.map(w => `<a class="ngc-cam" href="${esc(w.lien)}" target="_blank" rel="noopener">
-        ${w.img ? `<span class="ngc-img"><img src="${esc(w.img)}?t=${t}" alt="${esc(w.nom)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('ngc-img-ko');this.remove()"><span class="ngc-live">DIRECT</span></span>` : ''}
-        <span class="ngc-cam-txt"><strong>${esc(w.nom)}</strong><span>${esc(w.lieu)}</span><span class="muted small">${esc(w.source)} — ouvrir ›</span></span>
-      </a>`).join('')}</div>
-      <p class="muted small">Les images sont celles des sites indiqués ; touchez une webcam pour voir le direct.</p>
+      <h2 class="section-title">Webcams</h2>
+      <div class="ngc-cams">${WEBCAMS.map(w => `<div class="ngc-cam">
+        ${w.direct ? boutonDirect(w) : ''}
+        <a class="ngc-cam-txt" href="${esc(w.lien)}" target="_blank" rel="noopener"><strong>${esc(w.nom)}</strong><span>${esc(w.lieu)}</span><span class="muted small">${esc(w.source)} — ouvrir ›</span></a>
+      </div>`).join('')}</div>
+      <p class="muted small">Le direct est une vidéo : réseau nécessaire. Il s’arrête quand vous quittez la page.</p>
     </div>`;
+  }
+  function lancerDirect(btn) {
+    const w = WEBCAMS[btn.dataset.ngcDirect];
+    const z = document.createElement('div');
+    z.className = 'ngc-img ngc-lecteur';
+    z.innerHTML = `<iframe src="${esc(w.direct)}" title="${esc(w.nom)} — direct" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    z.dataset.cam = btn.dataset.ngcDirect;
+    btn.replaceWith(z);
+    clearInterval(veille);
+    veille = setInterval(() => { if (!actif()) arreterDirect(); }, 2000);
+  }
+  // Rubrique quittée ou application en arrière-plan : on coupe la vidéo
+  function arreterDirect() {
+    clearInterval(veille); veille = null;
+    if (box) box.querySelectorAll('.ngc-lecteur').forEach(z => { z.outerHTML = boutonDirect(WEBCAMS[z.dataset.cam]); });
   }
   function tuile(nom, pt, a) {
     return `<div class="ngc-pt">
@@ -238,7 +254,6 @@
     timer = setInterval(() => {
       if (!box || !box.isConnected || !box.querySelector('#ngc')) { clearInterval(timer); timer = null; return; }
       if (!actif()) return;
-      box.querySelectorAll('.ngc-img img').forEach(img => { img.src = img.src.replace(/\?t=\d+$/, '') + '?t=' + Date.now(); });
       if (Date.now() - etat.quand > RAFRAICHIR) charger();
     }, 60000);
   }
@@ -251,7 +266,11 @@
     box.innerHTML = `<div id="ngc">${vueWebcams()}<div id="ngc-cond"></div>${vueLiens()}</div>`;
     if (!box.dataset.ngc) {
       box.dataset.ngc = '1';
-      box.addEventListener('click', ev => { if (ev.target.closest('[data-ngc="maj"]')) { charger(); const w = box.querySelector('#ngc'); if (w) w.querySelectorAll('.ngc-img img').forEach(img => { img.src = img.src.replace(/\?t=\d+$/, '') + '?t=' + Date.now(); }); } });
+      box.addEventListener('click', ev => {
+        const d = ev.target.closest('[data-ngc-direct]');
+        if (d) lancerDirect(d);
+        else if (ev.target.closest('[data-ngc="maj"]')) charger();
+      });
     }
     peindre();
     if (!etat.donnees || Date.now() - etat.quand > RAFRAICHIR) charger();

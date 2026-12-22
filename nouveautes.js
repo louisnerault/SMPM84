@@ -22,6 +22,7 @@
   const BRANCHE = 'main';
 
   const NOUVEAUTES = [
+    { v: 300, titre: 'Webcam du Mont Serein : le vrai direct', texte: 'Gardes postées NEIGE › Webcams & conditions : l’image affichée n’était plus à jour. Touchez « Voir le direct » pour lancer la vidéo en direct de la station dans la page.', pour: ['chef_unite', 'chef_section', 'ctd', 'admin'] },
     { v: 299, titre: 'Livrets : trier et filtrer', texte: 'Tableau de bord › Livrets : dans « Tous les livrets » et « Spécialistes sous 50 % du quota », touchez un en-tête pour trier, et filtrez par nom, secteur, niveau ou avancement.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 298, titre: 'GFOR : saisie groupée', texte: 'Heures chefs de section › GFOR : choisissez plusieurs dates et cochez plusieurs agents, puis enregistrez tout en une fois. Chaque livret est alimenté, et les saisies déjà présentes à ces dates vous sont signalées.', pour: ['chef_section', 'ctd', 'admin'] },
     { v: 298, titre: 'Heures GFOR en orange', texte: 'Tableau de bord › Livrets : dans la fiche d’un spécialiste, les heures GFOR sont maintenant tout en bas, en orange, avec la mention « hors enveloppe SMPM / FMPA ».', pour: ['chef_section', 'ctd', 'admin'] },
