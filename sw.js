@@ -5,8 +5,9 @@
 // - Fiches techniques : cache dédié (smpm84-fiches) rempli par fiches.js ; lecture hors ligne.
 // - Carte hors ligne : cache dédié (smpm84-carte) rempli par carte-hors-ligne.js à la demande ; jamais rempli ici.
 // - Photos des points d'intérêt : cache dédié (smpm84-poi) rempli par poi.js ; jamais rempli ici.
+// - Bannières de Noël (assets/banniere-noel*.jpg) : hors SHELL, gardées en cache à leur premier affichage.
 // Les données personnelles ne passent jamais par ce cache (elles sont dans localStorage).
-const CACHE = 'smpm84-shell-v300';
+const CACHE = 'smpm84-shell-v301';
 const FICHES_CACHE = 'smpm84-fiches';
 const CARTE_CACHE = 'smpm84-carte';
 const POI_CACHE = 'smpm84-poi';         // photos des points d'intérêt consultées (poi.js)
@@ -17,7 +18,7 @@ const SHELL = [
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
   'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png', 'vendor/leaflet-rotate/leaflet-rotate.js',
   'assets/ecusson-132.png', 'assets/sdis84-210.png', 'assets/icon-192.png',
-  'assets/banniere-700.jpg', 'assets/banniere-1000.jpg', 'assets/banniere-nuit-700.jpg', 'assets/banniere-nuit-1000.jpg', 'assets/soleil.png', 'assets/lune.png', 'assets/cordee.webp', 'assets/cordee-nuit.webp', 'cordee.js',
+  'assets/banniere-700.jpg', 'assets/banniere-1000.jpg', 'assets/banniere-nuit-700.jpg', 'assets/banniere-nuit-1000.jpg', 'assets/soleil.png', 'assets/lune.png', 'assets/cordee.webp', 'assets/cordee-nuit.webp', 'cordee.js', 'noel.js',
 ];
 
 // Numéro de version affiché dans le bandeau : demandé par la page au service worker qui la sert
