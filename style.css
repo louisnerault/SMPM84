@@ -3160,39 +3160,27 @@ a.arc-dl { display: block; box-sizing: border-box; margin: 10px 0 4px; text-alig
 
 /* ---------- bandeau de Noël, 24 et 25 décembre (noel.js) : traîneau à la place de l'hélicoptère, rennes à la place de la cordée ---------- */
 .landscape.noel .cordee { display: none; }
-.noel-scene { position: absolute; z-index: 1; pointer-events: none; }
-.noel-scene svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.noel-scene .corde { fill: none; stroke: #e8402c; stroke-width: 3; stroke-linecap: round; }
-.noel-scene .corde.gros { stroke-width: 5; }
-.noel-scene .rn-ombre { fill: #8fb4e6; opacity: .75; }
-.noel-scene .lueur { opacity: .35; }
-.noel-scene { --noel-filtre: none; }
-@media (prefers-color-scheme: dark) {
-  :where(:root:not([data-theme="light"])) .noel-scene { --noel-filtre: brightness(.68) saturate(.85); }
-  :root:not([data-theme="light"]) .noel-scene .lueur { opacity: 1; }
-  :root:not([data-theme="light"]) .noel-scene .rn-ombre { fill: #2c3f78; }
-}
-:where(:root[data-theme="dark"]) .noel-scene { --noel-filtre: brightness(.68) saturate(.85); }
-:root[data-theme="dark"] .noel-scene .lueur { opacity: 1; }
-:root[data-theme="dark"] .noel-scene .rn-ombre { fill: #2c3f78; }
-.noel-scene svg { filter: var(--noel-filtre); }
+.noel-scene { position: absolute; z-index: 1; pointer-events: none; --nuit: none; --lueur: 0; --ombre: #6f9ad6; }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-theme="light"])) .noel-scene { --nuit: brightness(.5) saturate(.7) contrast(1.06); --lueur: 1; --ombre: #1d2d63; } }
+:where(:root[data-theme="dark"]) .noel-scene { --nuit: brightness(.5) saturate(.7) contrast(1.06); --lueur: 1; --ombre: #1d2d63; }
+.landscape .noel-scene img { position: absolute; object-fit: fill; -webkit-mask-image: none; mask-image: none; filter: var(--nuit); }
+.noel-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.noel-scene .ombres { fill: var(--ombre); opacity: .6; filter: blur(1.5px); }
+.noel-scene .ombres .longues { opacity: .6; }
+.noel-scene .cordes { fill: none; stroke: #d8402c; stroke-width: 3.2; stroke-linecap: round; filter: var(--nuit); }
+.noel-scene .nez { position: absolute; left: 27.1%; top: 66%; width: 2.3%; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: var(--lueur); background: radial-gradient(circle, #ff4a4a 0, rgba(255,40,50,.55) 14%, rgba(255,40,50,0) 65%); }
+.noel-scene .vol { position: absolute; left: 56%; top: 2.5%; width: 27%; aspect-ratio: 700 / 369; animation: noel-vol 5s ease-in-out infinite; }
+.landscape .noel-scene .vol img { inset: 0; width: 100%; height: 100%; }
+.noel-scene .halo { position: absolute; inset: -25% -12%; opacity: var(--lueur); background: radial-gradient(closest-side, rgba(255,205,120,.15), rgba(255,190,90,0)); }
+.landscape.busy .noel-scene .renne { animation: noel-pas .8s ease-in-out var(--ph) infinite; }
 /* PC : bandeau un peu plus haut et traîneau plus bas, pour voir le père Noël et les rennes en entier ou presque */
 @media (min-width: 900px) {
   .landscape.noel { height: clamp(180px, 20vw, 400px); }
   .landscape.noel picture img { object-position: 60% 54%; }
-  .noel-scene .tr-place { transform: translate(1195px, 158px) rotate(3deg) scale(.75); }
+  .noel-scene .vol { left: 56.5%; top: 23%; width: 18.5%; }
 }
-.noel-scene .tr { animation: noel-vol 4.5s ease-in-out infinite; }
-.noel-scene .tr-etoiles path { animation: noel-etoile 1.8s ease-in-out calc(var(--i) * -.37s) infinite; }
-.noel-scene .rn-av { transform-origin: 190px 172px; }
-.noel-scene .rn-ar { transform-origin: 88px 160px; }
-.landscape.busy .noel-scene .rn { animation: noel-trot .5s ease-in-out var(--ph) infinite; }
-.landscape.busy .noel-scene .rn-a { animation: noel-patte 1s ease-in-out var(--ph) infinite; }
-.landscape.busy .noel-scene .rn-b { animation: noel-patte 1s ease-in-out calc(var(--ph) - .5s) infinite; }
-@keyframes noel-vol { 0%, 100% { transform: translateY(5px) rotate(-.6deg); } 50% { transform: translateY(-7px) rotate(.8deg); } }
-@keyframes noel-etoile { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
-@keyframes noel-trot { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-4px); } }
-@keyframes noel-patte { 0%, 100% { transform: rotate(13deg); } 50% { transform: rotate(-13deg); } }
+@keyframes noel-vol { 0%, 100% { transform: translateY(2%) rotate(-.5deg); } 50% { transform: translateY(-3%) rotate(.8deg); } }
+@keyframes noel-pas { 0%, 100% { transform: translateY(.4%) rotate(-.7deg); } 50% { transform: translateY(-1.6%) rotate(.7deg); } }
 @media (prefers-reduced-motion: reduce) { .landscape .noel-scene * { animation: none !important; } }
 
 /* ---------- menu : zones bleu / blanc / rouge ---------- */
